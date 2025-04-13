@@ -1,0 +1,82 @@
+file_path: "data/01_raw/tickers.xlsx"
+sheet_name: "Financials"
+window_size_20: 20
+window_size_60: 60
+output_file: "path/to/your/output_graphs.txt"
+output_file_20: data/04_graphs/visibility_graphs_20.txt
+output_file_60: data/04_graphs/visibility_graphs_60.txt
+timegan_synthetic_data_path: data/05_synthetic_data/timegan_synthetic_data_20.npy
+ts2g2_synthetic_data_path: data/05_synthetic_data/ts2g2_synthetic_data_20.pkl
+ts2g2_tsne_save_path_20: data/08_reporting/ts2g2_tsne_plot_20.png
+ts2g2_synthetic_data_path_60: data/05_synthetic_data/ts2g2_synthetic_data_60.pkl
+ts2g2_tsne_save_path_60: data/08_reporting/ts2g2_tsne_plot_60.png
+
+num_to_plot: 10
+plot_output_path: "data/08_reporting/most_similar_dtw_plot.html"
+
+annotations:
+  - {x: "2015-09-01", text: "Chinese stock market crash"}
+  - {x: "2017-05-14", text: "IR hikes (FED)"}
+  - {x: "2018-10-01", text: "US-China trade war"}
+  - {x: "2020-07-01", text: "Covid"}
+  - {x: "2022-06-01", text: "IR hikes (FED)"}
+  - {x: "2023-04-01", text: "Bank crisis"}
+
+important_dates: []
+
+highlight_periods:
+  - ["2015-05-01", "2016-02-01"]
+  - ["2016-12-14", "2018-12-19"]  # FED hikes
+  - ["2018-03-01", "2020-01-01"]
+  - ["2020-02-01", "2020-11-01"]  # Highlight early COVID-19
+  - ["2023-03-01", "2023-05-01"]  # 2023 banking crisis
+  - ["2022-01-01", "2023-08-01"]  # FED interest rate hikes
+
+filtering_dtw: "ma"
+
+ticker: "BAC"
+segments:
+  - ["2020-02-01", "2020-02-01"]
+  - ["2020-02-01", "2020-11-01"]
+  - ["2020-11-01", "2022-01-01"]
+filtering: "ema"
+save_path: "data/08_reporting"
+
+# conf/base/parameters.yml
+
+segment_definitions:
+  before_chinese_crash: ['2015-02-02', '2015-05-01']
+  chinese_crash: ['2015-05-01', '2016-02-01']
+  before_IR_hikes16: ['2016-02-01', '2016-12-14']
+  IR_hikes16: ['2016-12-14', '2018-12-19']
+  before_covid: ['2018-12-19', '2020-02-01']
+  covid: ['2020-02-01', '2020-11-01']
+  after_covid: ['2020-11-01', '2022-01-01']
+  IR_hikes22: ['2022-01-01', '2023-03-01']
+  bank_crises: ['2023-03-01', '2023-05-01']
+  IR_hikes22_cont: ['2023-05-01', '2023-08-01']
+  after_IR_hikes22: ['2023-08-01', '2025-02-03']
+
+output_directory_20: "data/04_graphs/visibility_20"
+output_directory_60: "data/04_graphs/visibility_60"
+
+min_max_path: "data/06_models/timegan_min_max.pkl"
+
+downsample_int: 130
+
+
+# Saving tickers of synthetic data generated
+cgan_experiments: "data/05_synthetic_data/cgan_experiment_20"
+save_folder: "data/05_synthetic_data" 
+
+
+# features making
+make_features_true_filter:
+  filter: True
+
+make_features_false_filter:
+  filter: False
+
+save_real_results: True
+no_save_real_results: False
+

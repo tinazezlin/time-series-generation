@@ -1,0 +1,207 @@
+# Here you can define all your data sets by using simple YAML syntax.
+#
+# Documentation for this file format can be found in "The Data Catalog"
+# Link: https://docs.kedro.org/en/stable/data/data_catalog.html
+#
+# We support interacting with a variety of data stores including local file systems, cloud, network and HDFS
+#
+# An example data set definition can look as follows:
+#
+#bikes:
+#  type: pandas.CSVDataset
+#  filepath: "data/01_raw/bikes.csv"
+#
+#weather:
+#  type: spark.SparkDataset
+#  filepath: s3a://your_bucket/data/01_raw/weather*
+#  file_format: csv
+#  credentials: dev_s3
+#  load_args:
+#    header: True
+#    inferSchema: True
+#  save_args:
+#    sep: '|'
+#    header: True
+#
+#scooters:
+#  type: pandas.SQLTableDataset
+#  credentials: scooters_credentials
+#  table_name: scooters
+#  load_args:
+#    index_col: ['name']
+#    columns: ['name', 'gear']
+#  save_args:
+#    if_exists: 'replace'
+#    # if_exists: 'fail'
+#    # if_exists: 'append'
+#
+# The Data Catalog supports being able to reference the same file using two different Dataset implementations
+# (transcoding), templating and a way to reuse arguments that are frequently repeated. See more here:
+# https://docs.kedro.org/en/stable/data/data_catalog.html
+
+stock_data:
+  type: pandas.CSVDataset
+  filepath: data/02_intermediate/stock_data.csv
+  load_args:
+    header: 0
+  save_args:
+    index: false
+    header: true  # Ensure only one header row is written
+
+
+sliced_data_20:
+  type: pandas.CSVDataset
+  filepath: data/03_sliced_data/sliced_data_20.csv
+  save_args:
+    index: False  # Prevent saving the index column
+
+sliced_data_dict_20:
+  type: pickle.PickleDataset
+  filepath: data/03_sliced_data/sliced_data_dict_20.pkl
+
+sliced_data_60:
+  type: pandas.CSVDataset
+  filepath: data/03_sliced_data/sliced_data_60.csv
+  save_args:
+    index: False  # Prevent saving the index column
+
+sliced_data_dict_60:
+  type: pickle.PickleDataset
+  filepath: data/03_sliced_data/sliced_data_dict_60.pkl
+
+visibiliy_graphs_dict_20:
+  type: pickle.PickleDataset
+  filepath: data/04_graphs/visibility_graphs_dict_20.pkl
+  
+
+visibiliy_graphs_dict_60:
+  type: pickle.PickleDataset
+  filepath: data/04_graphs/visibility_graphs_dict_60.pkl
+
+ts2g2_synthetic_data_20:
+  type: pickle.PickleDataset
+  filepath: data/05_synthetic_data/ts2g2_synthetic_data_20.pkl
+
+ts2g2_synthetic_data_60:
+  type: pickle.PickleDataset
+  filepath: data/05_synthetic_data/ts2g2_synthetic_data_60.pkl
+
+dtw_distances:
+  type: pandas.CSVDataset
+  filepath: data/02_intermediate/dtw_distances.csv
+  save_args:
+    index: True  # To keep stock names as row/column labels
+
+dtw_most_similar_pairs:
+  type: pandas.CSVDataset
+  filepath: data/02_intermediate/dtw_most_similar_pairs.csv
+  save_args:
+    index: False
+
+timegan_synthetic_data_20:
+  type: pickle.PickleDataset
+  filepath: data/05_synthetic_data/timegan_synthetic_paral_20.pkl
+
+timegan_synthetic_data_60:
+  type: pickle.PickleDataset
+  filepath: data/05_synthetic_data/timegan_synthetic_paral_60.pkl
+
+cgan_synthetic_data_20:
+  type: pickle.PickleDataset
+  filepath: data/05_synthetic_data/cgan_synthetic_paral_20.pkl
+
+cgan_synthetic_data_20_final:
+  type: pickle.PickleDataset
+  filepath: data/05_synthetic_data/cgan_synthetic_paral_20_final.pkl
+
+
+cgan_synthetic_data_60:
+  type: pickle.PickleDataset
+  filepath: data/05_synthetic_data/cgan_synthetic_paral_60.pkl 
+
+sts_synthetic_data_20:
+  type: pickle.PickleDataset
+  filepath: data/05_synthetic_data/sts_synthetic_paral_20.pkl
+
+min_max_values:
+  type: pickle.PickleDataset
+  filepath: data/06_models/timegan_min_max.pkl
+
+timegan_synthetic_original_scale:
+  type: pickle.PickleDataset
+  filepath: data/05_synthetic_data/timegan_synthetic_paral_original_scale_20.pkl
+
+downsampled_timegan_synthetic_data:
+  type: pickle.PickleDataset
+  filepath: data/05_synthetic_data/timegan_synthetic_downsampled_20.pkl
+
+
+# ============= Feature dataframes ===================================================
+
+orig_data_features:
+  type: pandas.CSVDataset
+  filepath: data/04_feature/orig_data_features.csv
+
+orig_data_features_filtered:
+  type: pandas.CSVDataset
+  filepath: data/04_feature/orig_data_features_filtered.csv
+
+ts2g2_data_features:
+  type: pandas.CSVDataset
+  filepath: data/04_feature/ts2g2_data_features.csv
+
+ts2g2_data_features_filtered:
+  type: pandas.CSVDataset
+  filepath: data/04_feature/ts2g2_data_features_filtered.csv
+
+timegan_data_features:
+  type: pandas.CSVDataset
+  filepath: data/04_feature/timegan_data_features.csv
+
+timegan_data_features_filtered:
+  type: pandas.CSVDataset
+  filepath: data/04_feature/timegan_data_features_filtered.csv
+
+cgan_data_features:
+  type: pandas.CSVDataset
+  filepath: data/04_feature/cgan_data_features.csv
+
+sts_data_features:
+  type: pandas.CSVDataset
+  filepath: data/04_feature/sts_data_features.csv
+
+# ====================== CLASSIFICATION RESULTS ==========================================
+
+# Output for CatBoost results - a dictionary
+ts2g2_catboost_results:
+  type: pickle.PickleDataset
+  filepath: data/07_model_output/ts2g2_catboost_results.pkl
+
+timegan_catboost_results:
+  type: pickle.PickleDataset
+  filepath: data/07_model_output/timegan_catboost_results.pkl
+
+cgan_catboost_results:
+  type: pickle.PickleDataset
+  filepath: data/07_model_output/cgan_catboost_results.pkl
+
+sts_catboost_results:
+  type: pickle.PickleDataset
+  filepath: data/07_model_output/sts_catboost_results.pkl
+
+# Transformer
+ts2g2_transformer_results:
+  type: pickle.PickleDataset
+  filepath: data/07_model_output/ts2g2_transformer_results.pkl
+
+timegan_transformer_results:
+  type: pickle.PickleDataset
+  filepath: data/07_model_output/timegan_transformer_results.pkl
+
+cgan_transformer_results:
+  type: pickle.PickleDataset
+  filepath: data/07_model_output/cgan_transformer_results.pkl
+
+sts_transformer_results:
+  type: pickle.PickleDataset
+  filepath: data/07_model_output/sts_transformer_results.pkl

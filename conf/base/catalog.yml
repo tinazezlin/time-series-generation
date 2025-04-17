@@ -69,14 +69,42 @@ sliced_data_dict_60:
   type: pickle.PickleDataset
   filepath: data/03_sliced_data/sliced_data_dict_60.pkl
 
-visibiliy_graphs_dict_20:
+visibility_graphs_dict_20:
   type: pickle.PickleDataset
   filepath: data/04_graphs/visibility_graphs_dict_20.pkl
   
-
-visibiliy_graphs_dict_60:
+visibility_graphs_dict_60:
   type: pickle.PickleDataset
   filepath: data/04_graphs/visibility_graphs_dict_60.pkl
+
+horizontal_visibility_graphs_dict_20:
+  type: pickle.PickleDataset
+  filepath: data/04_graphs/horizontal_visibility_graphs_dict_20.pkl
+
+horizontal_visibility_graphs_dict_60:
+  type: pickle.PickleDataset
+  filepath: data/04_graphs/horizontal_visibility_graphs_dict_60.pkl
+
+ordinal_partition_graphs_dict_20:
+  type: pickle.PickleDataset
+  filepath: data/04_graphs/ordinal_partition_graphs_dict_20.pkl
+
+ordinal_partition_graphs_dict_60:
+  type: pickle.PickleDataset
+  filepath: data/04_graphs/ordinal_partition_graphs_dict_60.pkl
+
+quantile_graphs_dict_20:
+  type: pickle.PickleDataset
+  filepath: data/04_graphs/quantile_graphs_dict_60.pkl
+
+visibility_multigraphs_dict_20:
+  type: pickle.PickleDataset
+  filepath: data/04_graphs/multigraphs/visibility_multigraphs_dict_20.pkl
+
+ticker_map:
+    type: pickle.PickleDataset
+    filepath: data/04_graphs/multigraphs/ticker_map.pkl
+
 
 ts2g2_synthetic_data_20:
   type: pickle.PickleDataset
@@ -85,6 +113,30 @@ ts2g2_synthetic_data_20:
 ts2g2_synthetic_data_60:
   type: pickle.PickleDataset
   filepath: data/05_synthetic_data/ts2g2_synthetic_data_60.pkl
+
+ts2g2_horizontal_synthetic_data_20:
+  type: pickle.PickleDataset
+  filepath: data/05_synthetic_data/ts2g2_horizontal_synthetic_data_20.pkl
+
+ts2g2_horizontal_synthetic_data_60:
+  type: pickle.PickleDataset
+  filepath: data/05_synthetic_data/ts2g2_horizontal_synthetic_data_60.pkl
+
+ts2g2_ordinal_synthetic_data_20:
+  type: pickle.PickleDataset
+  filepath: data/05_synthetic_data/ts2g2_ordinal_synthetic_data_20.pkl
+
+ts2g2_ordinal_synthetic_data_60:
+  type: pickle.PickleDataset
+  filepath: data/05_synthetic_data/ts2g2_ordinal_synthetic_data_60.pkl
+
+ts2g2_quantile_synthetic_data_20:
+  type: pickle.PickleDataset
+  filepath: data/05_synthetic_data/ts2g2_quantile_synthetic_data_20.pkl
+
+ts2g2_visibility_multigraphs_synthetic_data_20:
+  type: pickle.PickleDataset
+  filepath: data/05_synthetic_data/from_multigraphs/ts2g2_visibility_multigraphs_synthetic_data_20.pkl
 
 dtw_distances:
   type: pandas.CSVDataset

@@ -4,24 +4,41 @@ import pandas as pd
 import sys
 sys.path.append("/home/tinaz/my_projects/time-series-generation-kedro/financial-time-series-generation/src/")
 
-from ts2g2.to_graph.strategy_to_graph import BuildTimeseriesToGraphNaturalVisibilityStrategy
+from ts2g2.to_graph.strategy_to_graph import BuildTimeseriesToGraphNaturalVisibilityStrategy, BuildTimeseriesToGraphHorizontalVisibilityStrategy, BuildTimeseriesToGraphOrdinalPartition, BuildTimeseriesToGraphQuantile
 from ts2g2.core.model import Timeseries, TimeseriesPreprocessing
+from ts2g2.to_graph.strategy_linking_graph import StrategyLinkingGraphByValueWithinRange, LinkNodesWithinGraph
+from ts2g2.to_graph.strategy_linking_multi_graphs import LinkGraphs
+from financial_time_series_generation.nodes.STS import load_tickers
 import pandas as pd
 import networkx as nx
 import json
 import os
+import time
+from datetime import datetime
 
 
-def create_visibility_graphs(sliced_data: pd.DataFrame) -> dict:
+def create_graphs(sliced_data: pd.DataFrame, strategy: str = 'natural') -> dict:
     """
     Transforms sequences in the sliced_data DataFrame into visibility graphs and saves them in one object/file.
 
     Args:
         sliced_data (pd.DataFrame): DataFrame where each cell (excluding 'Date') contains a sequence of values.
-        output_file (str): Path to the file where all graphs will be saved.
+        strategy (str): The strategy for creating the visibility graph. Options are:
+                        'natural', 'horizontal', 'ordinal'. Defaults to 'natural'.
     """
-    # Initialize the visibility graph strategy
-    visibility_strategy = BuildTimeseriesToGraphNaturalVisibilityStrategy().get_strategy()
+
+    # Choose the visibility graph strategy based on the argument
+    if strategy == 'natural':
+        strategy = BuildTimeseriesToGraphNaturalVisibilityStrategy().get_strategy()
+    elif strategy == 'horizontal':
+        strategy = BuildTimeseriesToGraphHorizontalVisibilityStrategy().get_strategy()
+    elif strategy == 'ordinal':
+        strategy = BuildTimeseriesToGraphOrdinalPartition(3,2).get_strategy()
+    elif strategy == 'quantile':
+        strategy = BuildTimeseriesToGraphOrdinalPartition(3,2).get_strategy()
+    else:
+        raise ValueError(f"Unknown strategy: {strategy}. Choose from 'natural', 'horizontal', 'ordinal' or 'quantile'.")
+
 
     graphs = {}
 
@@ -35,7 +52,7 @@ def create_visibility_graphs(sliced_data: pd.DataFrame) -> dict:
                     sequence = [float(value) for value in sequence]  # Ensure all elements are floats
 
                     # Create the visibility graph
-                    graph = Timeseries(sequence).with_preprocessing(TimeseriesPreprocessing()).to_graph(visibility_strategy)
+                    graph = Timeseries(sequence).with_preprocessing(TimeseriesPreprocessing()).to_graph(strategy)
 
                     # Define the graph name
                     graph_name = f"{ticker}_segment_{index}"
@@ -50,6 +67,115 @@ def create_visibility_graphs(sliced_data: pd.DataFrame) -> dict:
     
     # Save the graphs dictionary as a pickle object
     return graphs
+
+# MULTIGRAPHS
+def create_multigraphs_fun(sliced_data: pd.DataFrame, strategy_name: str = 'natural') -> dict:
+    """
+    Creates one multi-graph per row (time window), combining all ticker sequences in that row.
+
+    Args:
+        sliced_data (pd.DataFrame): Each cell contains a sequence of values (as list or JSON string).
+        strategy_name (str): Strategy for visibility graph construction.
+
+    Returns:
+        dict: A dictionary with one composite graph per time window.
+    """
+
+    # Load tickers from the saved file
+    tickers_file = "data/05_synthetic_data/tickers.txt"  # Change to tickers.json if needed
+    saved_tickers = load_tickers(tickers_file)
+
+    # Filter sliced data to only include saved tickers
+    filtered_columns = [col for col in sliced_data.columns if col in saved_tickers]
+    sliced_data = sliced_data[filtered_columns]
+
+    # Select strategy
+    if strategy_name == 'natural':
+        strategy = BuildTimeseriesToGraphNaturalVisibilityStrategy().with_limit(1).get_strategy()
+    elif strategy_name == 'horizontal':
+        strategy = BuildTimeseriesToGraphHorizontalVisibilityStrategy().with_limit(1).get_strategy()
+    elif strategy_name == 'ordinal':
+        strategy = BuildTimeseriesToGraphOrdinalPartition(3, 2).get_strategy()
+    else:
+        raise ValueError(f"Unknown strategy: {strategy_name}")
+
+    multigraphs = {}
+    ticker_map = {}
+
+    for index, row in sliced_data.iterrows():
+        multi = None
+        used_tickers = []
+        for ticker in sliced_data.columns.drop(['Date', 'Date_Sequence'], errors='ignore'):
+            sequence = row[ticker]
+            if isinstance(sequence, str):
+                try:
+                    sequence = json.loads(sequence)
+                except json.JSONDecodeError:
+                    print(f"Invalid JSON at row {index}, ticker {ticker}")
+                    continue
+
+            if isinstance(sequence, list) and all(isinstance(val, (float, int)) for val in sequence):
+                ts = Timeseries(sequence).with_preprocessing(TimeseriesPreprocessing())
+                used_tickers.append(ticker)
+                if multi is None:
+                    multi = ts
+                else:
+                    multi = multi.add(ts)
+
+        if multi:
+            graph = multi.to_graph(strategy) \
+                        .link(LinkGraphs().time_cooccurrence()) \
+                        .link(LinkNodesWithinGraph().by_value(StrategyLinkingGraphByValueWithinRange(0.5))) \
+                        .combine_identical_nodes()
+
+            graph_name = f"multi_segment_{index}"
+            multigraphs[graph_name] = graph
+            ticker_map[graph_name] = used_tickers 
+            print(f"Created multigraph {graph_name}")
+
+    return multigraphs, ticker_map
+
+def create_multigraphs(window_size: int, sliced_data: pd.DataFrame, strategy_name: str = 'natural') -> dict:
+
+    # Start time tracking
+    start_time = time.time()
+    start_timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+    multigraphs, ticker_map = create_multigraphs_fun(sliced_data, strategy_name)
+
+    # End time tracking
+    end_time = time.time()
+    end_timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    elapsed_minutes = (end_time - start_time) / 60
+
+    # Create a dictionary to store the runtime info
+    runtime_log = {
+        "strategy_name": strategy_name,
+        "window_size": window_size,
+        "start_time": start_timestamp,
+        "end_time": end_timestamp,
+        "elapsed_minutes": round(elapsed_minutes, 4)
+    }
+
+    # Set path and save JSON file
+    log_dir = os.path.join("data", "05_synthetic_data", "runtime")
+    os.makedirs(log_dir, exist_ok=True)
+
+     # Runtime log filename
+    timestamp_str = datetime.now().strftime("%Y%m%d_%H%M%S")
+    log_filename = f"multigraph_runtime_{strategy_name}_{window_size}_{timestamp_str}.json"
+    log_path = os.path.join(log_dir, log_filename)
+
+    # Save JSON log
+    with open(log_path, "w") as f:
+        json.dump(runtime_log, f, indent=4)
+
+    print(f"Runtime log saved to: {log_path}")  # Optional, for checking during dev
+
+    return multigraphs, ticker_map
+
+
+
 
 
 def save_all_graphs_in_one_file(graphs: dict, output_file: str):

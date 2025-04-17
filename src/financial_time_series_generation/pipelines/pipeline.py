@@ -1,13 +1,15 @@
 from kedro.pipeline import Pipeline, node
 from financial_time_series_generation.nodes.data_fetching import fetch_stock_data  
 from financial_time_series_generation.nodes.slicing_data import slice_data, dataframe_to_dict  
-from financial_time_series_generation.nodes.graph_creation import create_visibility_graphs, save_all_graphs_in_one_file, save_graphs_by_segment
+from financial_time_series_generation.nodes.graph_creation import create_graphs, save_all_graphs_in_one_file, save_graphs_by_segment, create_multigraphs
 #export PYTHONPATH=$PYTHONPATH:/home/tinaz/my_projects/time-series-generation-kedro/financial-time-series-generation/ts2g2
 #export PYTHONPATH="/home/tinaz/my_projects/time-series-generation-kedro/financial-time-series-generation/TimeGAN:$PYTHONPATH"
+#export JAVA_HOME=/usr/lib/jvm/java-8-openjdk-amd64
+#export PATH=$JAVA_HOME/bin:$PATH
 
 
 from financial_time_series_generation.nodes.tSNE import generate_tsne_plot
-from financial_time_series_generation.nodes.ts2g2 import graphs_to_timeseries, plot_original_vs_synthetic
+from financial_time_series_generation.nodes.ts2g2 import graphs_to_timeseries, plot_original_vs_synthetic, multigraphs_to_timeseries
 from financial_time_series_generation.nodes.dtw import compute_dtw_distances, plot_most_similar_dtw
 
 
@@ -124,45 +126,106 @@ def create_pipeline(**kwargs) -> Pipeline:
         name="sliced_to_dict_60"
     )
     visibility_graphs_20 = node(
-        func=create_visibility_graphs, 
-        inputs="sliced_data_20", 
-        outputs="visibiliy_graphs_dict_20", 
+        func=create_graphs, 
+        inputs=["sliced_data_20", "params:natural_visibility_strategy"],
+        outputs="visibility_graphs_dict_20", 
         name="create_visibility_graphs_20"
     )
     
     visibility_graphs_60 = node(
-        func=create_visibility_graphs, 
-        inputs="sliced_data_60", 
-        outputs="visibiliy_graphs_dict_60", 
+        func=create_graphs, 
+        inputs=["sliced_data_260", "params:natural_visibility_strategy"],
+        outputs="visibility_graphs_dict_60", 
         name="create_visibility_graphs_60"
     )
+
+    horizontal_visibility_graphs_20 = node(
+        func=create_graphs, 
+        inputs=["sliced_data_20", "params:horizontal_visibility_strategy"],
+        outputs="horizontal_visibility_graphs_dict_20", 
+        name="create_horizontal_visibility_graphs_20"
+    )
+    
+    horizontal_visibility_graphs_60 = node(
+        func=create_graphs, 
+        inputs=["sliced_data_60", "params:horizontal_visibility_strategy"],
+        outputs="horizontal_visibility_graphs_dict_60", 
+        name="create_horizontal_visibility_graphs_60"
+    )
+
+    ordinal_partition_graphs_20 = node(
+        func=create_graphs, 
+        inputs=["sliced_data_20", "params:ordinal_parititon_strategy"],
+        outputs="ordinal_partition_graphs_dict_20", 
+        name="create_ordinal_partition_graphs_20"
+    )
+    
+    ordinal_partition_graphs_60 = node(
+        func=create_graphs, 
+        inputs=["sliced_data_60", "params:ordinal_parititon_strategy"],
+        outputs="ordinal_partition_graphs_dict_60", 
+        name="create_ordinal_partition_graphs_60"
+    )
+
+    quantile_graphs_20 = node(
+        func=create_graphs, 
+        inputs=["sliced_data_20", "params:quantile_strategy"],
+        outputs="quantile_graphs_dict_20", 
+        name="create_quantile_graphs_20"
+    )
+
+    # =============== MULTIGRAPHS ================================================
+    visibility_multigraphs_20 = node(
+        func=create_multigraphs, 
+        inputs=["params:window_size_20","sliced_data_20", "params:natural_visibility_strategy"],
+        outputs=["visibility_multigraphs_dict_20", "ticker_map"],
+        name="create_visibility_multigraphs_20"
+    )
+
+    multigraph_to_timeseries_20_node = node(
+        func=multigraphs_to_timeseries,
+        inputs=["visibility_multigraphs_dict_20","ticker_map"],
+        outputs="ts2g2_visibility_multigraphs_synthetic_data_20",
+        name="multigraph_to_timeseries_20"
+    )
+
+    # =============== saving graphs to file ======================================
     save_graphs_20 = node(
         func=save_all_graphs_in_one_file, 
-        inputs=["visibiliy_graphs_dict_20", "params:output_file_20"], 
+        inputs=["visibility_graphs_dict_20", "params:output_file_20"], 
         outputs=None, 
         name="save_graphs_to_file_20"
     )
 
+    save_ordinal_partition_graphs_20 = node(
+        func=save_all_graphs_in_one_file, 
+        inputs=["ordinal_partition_graphs_dict_20", "params:output_file_ordinal_partition_20"], 
+        outputs=None, 
+        name="save_ordinal_partition_graphs_to_file_20"
+    )
+
     save_graphs_segments_20 = node(
                 func=save_graphs_by_segment,
-                inputs=["visibiliy_graphs_dict_20", "sliced_data_20", "params:segment_definitions", "params:output_directory_20"],  # Pass necessary parameters
+                inputs=["visibility_graphs_dict_20", "sliced_data_20", "params:segment_definitions", "params:output_directory_20"],  # Pass necessary parameters
                 outputs=None,
                 name="save_graphs_by_segment_20_node"
     )
     
     save_graphs_60 = node(
         func=save_all_graphs_in_one_file, 
-        inputs=["visibiliy_graphs_dict_60", "params:output_file_60"], 
+        inputs=["visibility_graphs_dict_60", "params:output_file_60"], 
         outputs=None, 
         name="save_graphs_to_file_60"
     )
 
     save_graphs_segments_60 = node(
                 func=save_graphs_by_segment,
-                inputs=["visibiliy_graphs_dict_60", "sliced_data_60", "params:segment_definitions", "params:output_directory_60"],  # Pass necessary parameters
+                inputs=["visibility_graphs_dict_60", "sliced_data_60", "params:segment_definitions", "params:output_directory_60"],  # Pass necessary parameters
                 outputs=None,
                 name="save_graphs_by_segment_60_node"
     )
+
+    # ====================== TIMEGAN =============================================================
     syntetic_timegan_20 = node(
         func=generate_synthetic_timegan,
         inputs="sliced_data_20",  # Input data to the node
@@ -247,9 +310,11 @@ def create_pipeline(**kwargs) -> Pipeline:
         name="generate_synthetic_cgan_node",
     )
 
+    # ============ ts2g2 method graphs to timeseries + tSNE plots =========================================================
+    # NATURAL VISIBILITY
     graph_to_timeseries_20_node = node(
         func=graphs_to_timeseries,
-        inputs="visibiliy_graphs_dict_20",
+        inputs="visibility_graphs_dict_20",
         outputs="ts2g2_synthetic_data_20",
         name="graph_to_timeseries_20"
     )
@@ -263,7 +328,7 @@ def create_pipeline(**kwargs) -> Pipeline:
 
     graph_to_timeseries_60_node = node(
         func=graphs_to_timeseries,
-        inputs="visibiliy_graphs_dict_60",
+        inputs="visibility_graphs_dict_60",
         outputs="ts2g2_synthetic_data_60",
         name="graph_to_timeseries_60"
     )
@@ -274,6 +339,69 @@ def create_pipeline(**kwargs) -> Pipeline:
         outputs=None,  # No need to return anything since it's just plotting
         name="ts2g2_tsne_plot_60",
     )
+    # HORIZONTAL VISIBILITY
+    horizontal_graph_to_timeseries_20_node = node(
+        func=graphs_to_timeseries,
+        inputs="horizontal_visibility_graphs_dict_20",
+        outputs="ts2g2_horizontal_synthetic_data_20",
+        name="horizontal_graph_to_timeseries_20"
+    )
+
+    horizontal_tsne_plot_node_ts2g2_20 = node(
+        func=generate_tsne_plot,
+        inputs=["sliced_data_20", "params:ts2g2_horizontal_synthetic_data_path",  "params:ts2g2_horizontal_tsne_save_path_20"],  
+        outputs=None,  # No need to return anything since it's just plotting
+        name="ts2g2_horizontal_tsne_plot_20",
+    )
+    horizontal_graph_to_timeseries_60_node = node(
+        func=graphs_to_timeseries,
+        inputs="horizontal_visibility_graphs_dict_60",
+        outputs="ts2g2_horizontal_synthetic_data_60",
+        name="horizontal_graph_to_timeseries_60"
+    )
+
+    horizontal_tsne_plot_node_ts2g2_60 = node(
+        func=generate_tsne_plot,
+        inputs=["sliced_data_60", "params:ts2g2_horizontal_synthetic_data_path_60",  "params:ts2g2_horizontal_tsne_save_path_60"],  
+        outputs=None,  # No need to return anything since it's just plotting
+        name="ts2g2_horizontal_tsne_plot_60",
+    )
+
+    # ORDINAL PARTITION
+    ordinal_graph_to_timeseries_20_node = node(
+        func=graphs_to_timeseries,
+        inputs=["ordinal_partition_graphs_dict_20", "params:ordinal_part"],
+        outputs="ts2g2_ordinal_synthetic_data_20",
+        name="ordinal_graph_to_timeseries_20"
+    )
+
+    ordinal_tsne_plot_node_ts2g2_20 = node(
+        func=generate_tsne_plot,
+        inputs=["sliced_data_20", "params:ts2g2_ordinal_synthetic_data_path",  "params:ts2g2_ordinal_tsne_save_path_20"],  
+        outputs=None,  # No need to return anything since it's just plotting
+        name="ts2g2_ordinal_tsne_plot_20",
+    )
+    ordinal_graph_to_timeseries_60_node = node(
+        func=graphs_to_timeseries,
+        inputs="ordinal_partition_graphs_dict_60",
+        outputs="ts2g2_ordinal_synthetic_data_60",
+        name="ordinal_graph_to_timeseries_60"
+    )
+
+    ordinal_tsne_plot_node_ts2g2_60 = node(
+        func=generate_tsne_plot,
+        inputs=["sliced_data_60", "params:ts2g2_ordinal_synthetic_data_path_60",  "params:ts2g2_ordinal_tsne_save_path_60"],  
+        outputs=None,  # No need to return anything since it's just plotting
+        name="ts2g2_ordinal_tsne_plot_60",
+    )
+    # QUANTILE
+    quantile_graph_to_timeseries_20_node = node(
+        func=graphs_to_timeseries,
+        inputs=["quantile_graphs_dict_20","params:ordinal_no", "params:quantile"],
+        outputs="ts2g2_quantile_synthetic_data_20",
+        name="quantile_graph_to_timeseries_20"
+    )
+# ======================== DTW =======================================================================================
     dtw_distances = node(
             func=compute_dtw_distances,
             inputs="stock_data",
@@ -421,8 +549,16 @@ def create_pipeline(**kwargs) -> Pipeline:
                      sliced_to_dict_60,
                      visibility_graphs_20,  
                      visibility_graphs_60, 
+                     horizontal_visibility_graphs_20,
+                     horizontal_visibility_graphs_60,
+                     ordinal_partition_graphs_20,
+                     ordinal_partition_graphs_60,
+                     quantile_graphs_20,
+                     visibility_multigraphs_20,
+                     multigraph_to_timeseries_20_node,
                      save_graphs_20, 
                      save_graphs_segments_20, 
+                     save_ordinal_partition_graphs_20,
                      save_graphs_60,save_graphs_segments_60, 
                      syntetic_timegan_20, 
                      tsne_plot_node_timegan,
@@ -431,6 +567,15 @@ def create_pipeline(**kwargs) -> Pipeline:
                      tsne_plot_node_ts2g2_20, 
                      graph_to_timeseries_60_node, 
                      tsne_plot_node_ts2g2_60, 
+                     horizontal_graph_to_timeseries_20_node,
+                     horizontal_tsne_plot_node_ts2g2_20,
+                     horizontal_graph_to_timeseries_60_node,
+                     horizontal_tsne_plot_node_ts2g2_60,
+                     ordinal_graph_to_timeseries_20_node,
+                     ordinal_tsne_plot_node_ts2g2_20,
+                     ordinal_graph_to_timeseries_60_node,
+                     ordinal_tsne_plot_node_ts2g2_60,
+                     quantile_graph_to_timeseries_20_node,
                      dtw_distances, 
                      plot_most_similar_node, 
                      plot_original_synthetic_ts2g2_20,

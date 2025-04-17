@@ -1,6 +1,6 @@
 
-from ts2g2.core.model import Timeseries, TimeseriesPreprocessingSegmentation, ToSequenceVisitor
-from ts2g2.from_graph.strategy_to_time_sequence import StrategySelectNextNodeRandomWithRestart, StrategyNextValueInNodeRoundRobin
+from ts2g2.core.model import Timeseries, TimeseriesPreprocessingSegmentation, ToSequenceVisitor, ToSequenceVisitorOrdinalPartition, ToSequenceVisitorQuantile
+from ts2g2.from_graph.strategy_to_time_sequence import StrategySelectNextNodeRandomWithRestart, StrategyNextValueInNodeRoundRobin, StrategyNextValueInNodeOrdinalPartition, StrategyNextValueInNodeQuantile
 
 import numpy as np
 import pandas as pd
@@ -18,13 +18,14 @@ import hashlib
 def convert_to_short_hash(name: str) -> str:
     return hashlib.md5(name.encode()).hexdigest()[:5] 
 
-def graphs_to_timeseries(graphs_dict: dict) -> dict:
+def graphs_to_timeseries(graphs_dict: dict, ordinal_partition: bool = False, quantile: bool = False) -> dict:
     """
-    Convert visibility graphs back into time series data, returning separate sequences for each graph.
+    Convert visibility graphs back into time series data.
 
     Args:
         graphs_dict (dict): Dictionary where keys are in the format '{ticker}_segment_{index}',
                             and values are corresponding graph objects.
+        ordinal_partition (bool): Whether to use the ordinal partition sequence strategy.
 
     Returns:
         dict: Dictionary where keys are ticker names and values are lists of sequences for each graph.
@@ -42,17 +43,106 @@ def graphs_to_timeseries(graphs_dict: dict) -> dict:
     for ticker, graph_list in grouped_graphs.items():
         time_series_list = []
         for g in graph_list:
-            seq = g.to_sequence(
-                ToSequenceVisitor()
-                .next_node_strategy(StrategySelectNextNodeRandomWithRestart())
-                .next_value_strategy(StrategyNextValueInNodeRoundRobin().skip_every_x_steps(1))
-                .ts_length(len(g.graph))
-            )
+            if ordinal_partition:
+                seq = g.to_sequence(
+                    ToSequenceVisitorOrdinalPartition()
+                    .next_node_strategy(StrategySelectNextNodeRandomWithRestart())
+                    .next_value_strategy(StrategyNextValueInNodeOrdinalPartition())
+                    .ts_length(len(g.graph))
+                )
+            elif quantile:
+                seq = g.to_sequence(
+                    ToSequenceVisitorQuantile()
+                    .next_node_strategy(StrategySelectNextNodeRandomWithRestart())
+                    .next_value_strategy(StrategyNextValueInNodeQuantile())
+                    .ts_length(len(g.graph))
+                )
+
+            else:
+                seq = g.to_sequence(
+                    ToSequenceVisitor()
+                    .next_node_strategy(StrategySelectNextNodeRandomWithRestart())
+                    .next_value_strategy(StrategyNextValueInNodeRoundRobin().skip_every_x_steps(1))
+                    .ts_length(len(g.graph))
+                )
+
             time_series_list.append(seq.sequences)  # Add individual sequence
 
         # Store each graph's sequences separately
         timeseries_dict[ticker] = time_series_list
 
+    return timeseries_dict
+
+
+def multigraphs_to_timeseries(multigraphs_dict: dict, ticker_map: dict, 
+                              ordinal_partition: bool = False, quantile: bool = False) -> dict:
+    """
+    Convert multigraphs back into time series sequences per ticker.
+
+    Args:
+        multigraphs_dict (dict): Dictionary where keys are dates (or other segment IDs)
+                                 and values are combined multigraph objects.
+        ticker_map (dict): Dictionary mapping each key in multigraphs_dict to the list of tickers used to build it.
+        ordinal_partition (bool): Use the ordinal partition sequence strategy.
+        quantile (bool): Use the quantile partition sequence strategy.
+
+    Returns:
+        dict: Dictionary where keys are ticker names and values are lists of sequences across dates.
+    """
+    timeseries_dict = {}
+
+    print(f"[INFO] Starting conversion of {len(multigraphs_dict)} multigraphs.")
+    print(f"[DEBUG] ticker_map keys: {list(ticker_map.keys())}")
+    print(f"[DEBUG] multigraphs_dict keys: {list(multigraphs_dict.keys())}")
+
+
+
+    for date_key, multigraph in multigraphs_dict.items():
+        print(f"\n[INFO] Processing graph: {date_key}")
+
+        tickers = ticker_map.get(date_key, [])
+        if not tickers:
+            print(f"[WARNING] No tickers found for graph {date_key}. Skipping...")
+            continue
+        else:
+            print(f"[DEBUG] Tickers for {date_key}: {tickers}")
+
+        try:
+            if ordinal_partition:
+                visitor = ToSequenceVisitorOrdinalPartition() \
+                    .next_node_strategy(StrategySelectNextNodeRandomWithRestart()) \
+                    .next_value_strategy(StrategyNextValueInNodeOrdinalPartition()) \
+                    .ts_length(len(multigraph.graph))
+            elif quantile:
+                visitor = ToSequenceVisitorQuantile() \
+                    .next_node_strategy(StrategySelectNextNodeRandomWithRestart()) \
+                    .next_value_strategy(StrategyNextValueInNodeQuantile()) \
+                    .ts_length(len(multigraph.graph))
+            else:
+                visitor = ToSequenceVisitor() \
+                    .next_node_strategy(StrategySelectNextNodeRandomWithRestart().change_graphs_every_x_steps(2)) \
+                    .next_value_strategy(StrategyNextValueInNodeRoundRobin().skip_every_x_steps(1)) \
+                    .ts_length(len(multigraph.graph))
+
+            sequence_result = multigraph.to_sequence(visitor)
+            sequences = sequence_result.sequences
+
+            print(f"[DEBUG] Extracted {len(sequences)} sequences for graph {date_key}")
+
+        except Exception as e:
+            print(f"[ERROR] Failed to convert multigraph {date_key}: {e}")
+            continue
+
+        if len(sequences) != len(tickers):
+            print(f"[WARNING] Mismatch: {len(sequences)} sequences vs {len(tickers)} tickers in {date_key}")
+
+        for ticker, sequence in zip(tickers, sequences):
+            print(f"[DEBUG] Assigning sequence to ticker: {ticker}")
+            if ticker not in timeseries_dict:
+                timeseries_dict[ticker] = []
+            timeseries_dict[ticker].append(sequence)
+
+    print(f"\n[INFO] Completed conversion. Total tickers: {len(timeseries_dict)}")
     return timeseries_dict
 
 

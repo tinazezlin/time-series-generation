@@ -9,6 +9,8 @@ from datetime import datetime
 from scipy.ndimage import gaussian_filter1d
 from statsmodels.tsa.filters import hp_filter
 import ast
+import time
+import json
 
 import numpy as np
 import os
@@ -74,7 +76,7 @@ def graphs_to_timeseries(graphs_dict: dict, ordinal_partition: bool = False, qua
     return timeseries_dict
 
 
-def multigraphs_to_timeseries(multigraphs_dict: dict, ticker_map: dict, 
+def multigraphs_to_timeseries_fun(multigraphs_dict: dict, ticker_map: dict, 
                               ordinal_partition: bool = False, quantile: bool = False) -> dict:
     """
     Convert multigraphs back into time series sequences per ticker.
@@ -144,6 +146,46 @@ def multigraphs_to_timeseries(multigraphs_dict: dict, ticker_map: dict,
 
     print(f"\n[INFO] Completed conversion. Total tickers: {len(timeseries_dict)}")
     return timeseries_dict
+
+def multigraphs_to_timeseries(multigraphs_dict: dict, ticker_map: dict, 
+                              ordinal_partition: bool = False, quantile: bool = False) -> dict:
+    # Start time tracking
+    start_time = time.time()
+    start_timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+    timeseries_dict = multigraphs_to_timeseries_fun(multigraphs_dict, ticker_map, ordinal_partition,quantile)
+
+    # End time tracking
+    end_time = time.time()
+    end_timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    elapsed_minutes = (end_time - start_time) / 60
+
+    # Create a dictionary to store the runtime info
+    runtime_log = {
+        #"window_size": window_size,
+        "start_time": start_timestamp,
+        "end_time": end_timestamp,
+        "elapsed_minutes": round(elapsed_minutes, 4)
+    }
+
+    # Set path and save JSON file
+    log_dir = os.path.join("data", "05_synthetic_data", "runtime")
+    os.makedirs(log_dir, exist_ok=True)
+
+     # Runtime log filename
+    timestamp_str = datetime.now().strftime("%Y%m%d_%H%M%S")
+    #log_filename = f"multigraph_runtime_{strategy_name}_{window_size}_{timestamp_str}.json"
+    log_filename = f"ts_multigraph_runtime_natural_20_{timestamp_str}.json"
+    log_path = os.path.join(log_dir, log_filename)
+
+    # Save JSON log
+    with open(log_path, "w") as f:
+        json.dump(runtime_log, f, indent=4)
+
+    print(f"Runtime log saved to: {log_path}")  # Optional, for checking during dev
+
+    return timeseries_dict
+        
 
 
 

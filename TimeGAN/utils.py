@@ -116,6 +116,7 @@ def random_generator (batch_size, z_dim, T_mb, max_seq_len):
   """
   Z_mb = list()
   for i in range(batch_size):
+  #for i in range(len(T_mb)):
     temp = np.zeros([max_seq_len, z_dim])
     temp_Z = np.random.uniform(0., 1, [T_mb[i], z_dim])
     temp[:T_mb[i],:] = temp_Z

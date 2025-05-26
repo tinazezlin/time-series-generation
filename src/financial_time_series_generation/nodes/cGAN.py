@@ -4,6 +4,7 @@ import tensorflow as tf
 from tensorflow import keras
 import pandas as pd
 from financial_time_series_generation.nodes.TimeGAN_tsgm import safe_eval
+from financial_time_series_generation.nodes.STS import load_tickers
 import os
 import pickle
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
@@ -26,90 +27,6 @@ class GANMonitorNoViz(tf.keras.callbacks.Callback):
 
         if self._save:
             np.save(os.path.join(self._save_path, f"epoch_{epoch}_samples.npy"), generated_samples.numpy())
-
-
-
-
-def generate_synthetic_cgan(sliced_data: pd.DataFrame, latent_dim=8, output_dim=2, feature_dim=1, batch_size=32, seq_len=20) -> np.ndarray:
-    """
-    Generate synthetic time series using cGAN from sliced_data.
-    
-    Args:
-        sliced_data (pd.DataFrame): The input data containing the sliced time series.
-        latent_dim (int): The dimension of the latent space for the generator.
-        output_dim (int): The output dimension (e.g., 2 for bidirectional).
-        feature_dim (int): The feature dimension for the time series.
-        batch_size (int): Batch size for training.
-        seq_len (int): Sequence length of time series.
-        
-    Returns:
-        np.ndarray: Generated synthetic time series data.
-    """
-    
-    # Prepare the training data
-    sliced_data = sliced_data.drop(columns=['Date', 'Date_Sequence'])
-
-    # Apply the safe_eval function to all columns
-    for column in sliced_data.columns:
-        # Only apply it to columns that contain strings (skip numeric columns)
-        sliced_data[column] = sliced_data[column].apply(lambda x: safe_eval(x) if isinstance(x, str) else x)
-    
-    # Ensure data is in expected format
-    array_of_arrays = np.array(sliced_data.values.flatten().tolist())
-    windows = np.expand_dims(array_of_arrays, axis=-1)
-
-    # Remove windows containing NaN values
-    valid_windows = []
-    for window in array_of_arrays:
-        if not np.any(np.isnan(window)):  # Check if any NaN is present in the window
-            valid_windows.append(window)
-
-    # Convert the valid windows back to a numpy array and reshape
-    valid_windows = np.array(valid_windows)
-    windows = np.expand_dims(valid_windows, axis=-1)
-    
-    # Preprocess the data
-    scaler = tsgm.utils.TSFeatureWiseScaler((-1, 1))
-    X_train = scaler.fit_transform(windows)
-    train_labels = np.array([1 if window[-1] > window[-2] else 0 for window in windows])  # Label: 1 if increasing, 0 if decreasing
-    
-    # Prepare the cGAN model architecture
-    architecture = tsgm.models.architectures.zoo["cgan_base_c4_l1"](
-        seq_len=seq_len, feat_dim=feature_dim, latent_dim=latent_dim, output_dim=output_dim)
-    
-    discriminator, generator = architecture.discriminator, architecture.generator
-    train_labels = keras.utils.to_categorical(train_labels, 2)  # One-hot encode the labels
-    
-    X_train = X_train.astype(np.float32)
-    train_labels = train_labels.astype(np.float32)
-    
-    # Prepare the dataset for training
-    train_dataset = tf.data.Dataset.from_tensor_slices((X_train, train_labels))
-    train_dataset = train_dataset.shuffle(buffer_size=1024).batch(batch_size)
-    
-    # Define the Conditional GAN model
-    cond_gan = tsgm.models.cgan.ConditionalGAN(
-        discriminator=discriminator, generator=generator, latent_dim=latent_dim)
-    
-    # Compile the model
-    cond_gan.compile(
-        d_optimizer=keras.optimizers.Adam(learning_rate=0.0002, beta_1=0.5),
-        g_optimizer=keras.optimizers.Adam(learning_rate=0.0002, beta_1=0.5),
-        loss_fn=keras.losses.BinaryCrossentropy(),
-    )
-    
-    # Train the model
-    cbk = GANMonitorNoViz(num_samples=3, latent_dim=latent_dim, save=False, labels=train_labels, save_path="/tmp")
-    cond_gan.fit(train_dataset, epochs=1000, callbacks=[cbk])
-    
-    # Generate synthetic data
-    X_gen = cond_gan.generate(train_labels)
-    X_gen = X_gen.numpy()
-    
-    # Inverse transform to get data back to original scale
-    synthetic_data_original_scale = scaler.inverse_transform(X_gen.reshape(-1, 1)).reshape(X_gen.shape)
-    
-    np.save("data/05_synthetic_data/cgan_synthetic_data_20.npy", synthetic_data_original_scale)
 
 # =================================== PARALEL =======================================================================================
 
@@ -149,7 +66,7 @@ def calculate_rsi(prices, period):
     return rsi
 
 
-def train_cgan_for_column(column, data, seq_len, save_dir,synthetic_results):
+def train_cgan_for_column(column, data, seq_len, save_dir,synthetic_results, ticker_runtime_log):
     """Trains cGAN on a specific column and saves synthetic data."""
     
     output_path = f"{save_dir}/{column}_synthetic.pkl"
@@ -158,12 +75,14 @@ def train_cgan_for_column(column, data, seq_len, save_dir,synthetic_results):
     if os.path.exists(output_path):
         print(f"Skipping {column}, already processed.")
         with open(output_path, "rb") as f:
-            #return column, pickle.load(f)
+           # return column, pickle.load(f)
             synthetic_data = pickle.load(f)
             synthetic_results[column] = synthetic_data
             return column, synthetic_data
 
     print(f"Training cGAN for column: {column} (Window: {seq_len})")
+
+    start_time = time.time()  # Start measuring time
 
     # Convert string lists to actual lists if needed
     data = data.apply(safe_eval)
@@ -240,6 +159,9 @@ def train_cgan_for_column(column, data, seq_len, save_dir,synthetic_results):
     with open(output_path, "wb") as f:
         pickle.dump(synthetic_data_original_scale, f)
 
+    elapsed = time.time() - start_time
+    ticker_runtime_log[column] = elapsed  # Save per-ticker runtime
+
     return column, synthetic_data_original_scale
 
 
@@ -259,32 +181,33 @@ def generate_synthetic_cgan_cols(sliced_data: pd.DataFrame, window_size: int) ->
     """
     
     # Create separate folder for each window size
-    experiment_name = f"cgan_experiment_{window_size}"
+    experiment_name = f"cgan_experiment_{window_size}_160"
     save_dir = f"{project_path}/data/05_synthetic_data/{experiment_name}"
     os.makedirs(save_dir, exist_ok=True)
 
     # Drop unnecessary columns
-    sliced_data = sliced_data.drop(columns=['Date', 'Date_Sequence'], errors='ignore')
+    #sliced_data = sliced_data.drop(columns=['Date', 'Date_Sequence'], errors='ignore')
 
     synthetic_results = {}
+    ticker_runtime_log = {}  # For storing time per ticker
 
     # Parallel execution for each column
     with ThreadPoolExecutor() as executor:
-        futures = {executor.submit(train_cgan_for_column, col, sliced_data[col], window_size, save_dir, synthetic_results): col 
+        futures = {executor.submit(train_cgan_for_column, col, sliced_data[col], window_size, save_dir, synthetic_results, ticker_runtime_log): col 
                    for col in sliced_data.columns}
 
         for future in futures:
             col = futures[future]  # Get column name
             try:
                 col, synthetic_data = future.result()
-               # if synthetic_data is not None:
-               #     synthetic_results[col] = synthetic_data
+                if synthetic_data is not None:
+                    synthetic_results[col] = synthetic_data
             except Exception as e:
                 print(f"Error processing column {col}: {e}")
                 continue  # Skip this column and move to the next one
             
     # Save the final combined dictionary in `05_synthetic_data/`
-    final_output_path = f"{project_path}/data/05_synthetic_data/cgan_synthetic_paral_{window_size}.pkl"
+    final_output_path = f"{project_path}/data/05_synthetic_data/cgan_synthetic_paral_{window_size}_160.pkl"
     """ with open(final_output_path, "wb") as f:
         pickle.dump(synthetic_results, f)
 
@@ -295,6 +218,11 @@ def generate_synthetic_cgan_cols(sliced_data: pd.DataFrame, window_size: int) ->
             pickle.dump(synthetic_results, f)
     else:
         print("No synthetic data to save!")
+    
+    ticker_runtime_path = f"{project_path}/data/05_synthetic_data/runtime/cgan_ticker_runtime_log_{window_size}.json"
+    os.makedirs(os.path.dirname(ticker_runtime_path), exist_ok=True)
+    with open(ticker_runtime_path, "w") as f:
+        json.dump(ticker_runtime_log, f, indent=4)
         
     return synthetic_results
 
@@ -315,13 +243,23 @@ def run_cgan(window_size):
     start_time = time.time()  # Start the timer
 
     sliced_data = load_sliced_data(window_size)
+
+    # ===================JUST FOR TIME EXECUTION MEASURING=================================
+    tickers_file = "data/05_synthetic_data/tickers_160.txt"  # Change to tickers.json if needed
+    saved_tickers = load_tickers(tickers_file)
+
+    # Filter sliced data to only include saved tickers
+    filtered_columns = [col for col in sliced_data.columns if col in saved_tickers]
+    sliced_data = sliced_data[filtered_columns]
+    # =====================================================================================
+    
     generate_synthetic_cgan_cols(sliced_data, window_size)
 
     end_time = time.time()  # End the timer
     elapsed_time = end_time - start_time  # Compute elapsed time in seconds
 
     # Save execution time to a JSON log file
-    log_file_path = f"/home/tinaz/my_projects/time-series-generation-kedro/financial-time-series-generation/data/05_synthetic_data/cgan_runtime_log.json"
+    log_file_path = f"/home/tinaz/my_projects/time-series-generation-kedro/financial-time-series-generation/data/05_synthetic_data/runtime/cgan_runtime_log_160.json"
     
     # Create a dictionary to store execution times
     runtime_data = {}

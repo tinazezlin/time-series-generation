@@ -21,7 +21,7 @@ python_path = "/home/tinaz/my_projects/time-series-generation-kedro/kedro_tf1_en
 script_path = f"{project_path}/src/financial_time_series_generation/nodes/TimeGAN.py"
 
 # Set window size
-window_size = 20
+window_size = '20'
 
 # Run TimeGAN script in the correct environment
 subprocess.run([python_path, script_path, window_size])

@@ -14,6 +14,7 @@ test2.ipynb
 Feature_engeneering.ipynb
 best_model.keras
 cleaned_BAC.csv
+catboost_info
 
 # ignore everything in the following folders
 data/**

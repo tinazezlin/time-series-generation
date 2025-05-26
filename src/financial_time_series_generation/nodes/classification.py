@@ -10,56 +10,61 @@ import pickle
 from financial_time_series_generation.nodes.STS import load_tickers
 import os
 
-# =================== FEATURES ======================================
-
-# Convert dictionary to a 2D numpy array for each stock
-#def prepare_data(data, target_length=20):
- #   all_stocks_data = []
-    
- #   for ticker, price_lists in data.items():
-        # Flatten each list of 20 prices and append to the stock data
- #       stock_data = []
- #       for price_list in price_lists:
-            # Extracting the value from the nested list
- #           stock_data.append([price[0] for price in price_list])
-        
-        # Ensure all stock sequences have the target length (20)
- #       if len(stock_data[0]) != target_length:
- #           raise ValueError(f"Each sequence must have {target_length} prices. Found {len(stock_data[0])}.")
-
- #       all_stocks_data.append(stock_data)
-    
-    # Convert the list of stocks' data into a 3D numpy array
-#    return all_stocks_data
+# =================== FEATURES ===================================
 
 def prepare_data(data):
     """
     Normalizes the data format so that every price is a number and each stock's 
     price history is a flat list of numbers.
-    
+
+    Handles input in various formats including:
+    - lists of nested lists
+    - numpy arrays with shapes (n, window_size, 1) or (n, 1, window_size)
+
     Returns:
     - A dictionary where keys are stock tickers and values are lists of windows 
-      of time series prices.
+      of time series prices (as lists of floats).
     """
-
     all_stocks_data = {}
 
-    for ticker, price_lists in data.items():
-        # Flatten the data structure
+    for ticker, price_windows in data.items():
         stock_data = []
-        for price_list in price_lists:
-            # Case 1: Nested list with single value per sublist
-            if len(price_list[0]) == 1:
-                stock_data.append([price[0] for price in price_list])  # Extract the number from each sublist
-            # Case 2: List of prices in individual lists
-            else: 
-                [price_list] = price_list
-                stock_data.append(price_list)
-        
-        # Store the flattened prices for each stock
+
+        for price_list in price_windows:
+            # Case: NumPy array
+            if isinstance(price_list, np.ndarray):
+                if price_list.ndim == 2:
+                    if price_list.shape[0] == 1:
+                        # shape (1, window_size)
+                        flat_window = price_list.flatten().tolist()
+                    elif price_list.shape[1] == 1:
+                        # shape (window_size, 1)
+                        flat_window = price_list.flatten().tolist()
+                    else:
+                        # shape (window_size,) — already flat
+                        flat_window = price_list.tolist()
+                else:
+                    raise ValueError(f"Unsupported numpy shape {price_list.shape} for ticker {ticker}")
+            # Case: list of lists (from earlier format)
+            elif isinstance(price_list, list):
+                if isinstance(price_list[0], list):
+                    # Check if it's [[val], [val], ...]
+                    if len(price_list[0]) == 1:
+                        flat_window = [x[0] for x in price_list]
+                    else:
+                        flat_window = price_list[0] if len(price_list) == 1 else price_list
+                else:
+                    # Already a flat list
+                    flat_window = price_list
+            else:
+                raise ValueError(f"Unsupported data type for {ticker}: {type(price_list)}")
+
+            stock_data.append(flat_window)
+
         all_stocks_data[ticker] = stock_data
 
     return all_stocks_data
+
 
 
 def linear_trend(series):
@@ -98,7 +103,7 @@ def slope_last_n(series, n=5):
     slope, _, _, _, _ = linregress(x, recent_points)
     return slope
 
-def make_features(data: dict, filter: bool = False) -> pd.DataFrame:
+def make_features(data: dict, filter_tickers: int = None) -> pd.DataFrame:
     """
     Generate features for time series data. This is designed to be used as a Kedro node.
     
@@ -111,8 +116,12 @@ def make_features(data: dict, filter: bool = False) -> pd.DataFrame:
     """
 
     # Load tickers from the saved file if filtering is enabled
-    if filter:
-        tickers_file = "data/05_synthetic_data/tickers.txt"  # Change to tickers.json if needed
+
+    if filter_tickers:
+        if filter_tickers == 250:
+            tickers_file = "data/05_synthetic_data/tickers.txt"  # Change to tickers.json if needed
+        else:
+            tickers_file = "data/05_synthetic_data/tickers_160.txt"  # Change to tickers.json if needed
         saved_tickers = load_tickers(tickers_file)
         # Filter sliced data to only include saved tickers
         data = {ticker: stock_data for ticker, stock_data in data.items() if ticker in saved_tickers}
@@ -131,8 +140,8 @@ def make_features(data: dict, filter: bool = False) -> pd.DataFrame:
             
             # Feature engineering
             df['Target'] = (df['Value_20'] > df['Value_19']).astype(int)
-            df['Kurtosis'] = df.iloc[:, :19].apply(kurtosis, axis=1)
-            df['Skewness'] = df.iloc[:, :19].apply(skew, axis=1)
+            #df['Kurtosis'] = df.iloc[:, :19].apply(kurtosis, axis=1)
+            #df['Skewness'] = df.iloc[:, :19].apply(skew, axis=1)
             df['Linear_trend'] = df.apply(linear_trend, axis=1)
 
             # Polynomial trend features
@@ -143,15 +152,15 @@ def make_features(data: dict, filter: bool = False) -> pd.DataFrame:
 
             # Additional technical features
             df['RSI'] = df.iloc[:, :19].apply(rsi, axis=1)
-            df['RSI_5'] = df.iloc[:, 14:19].apply(rsi, axis=1)
+            #df['RSI_5'] = df.iloc[:, 14:19].apply(rsi, axis=1)
             df['Avg_change'] = df.iloc[:, :19].apply(average_change, axis=1)
             df['Peaks'] = df.iloc[:, :19].apply(lambda row: len(find_peaks(row.values)[0]), axis=1)
             df['Troughs'] = df.iloc[:, :19].apply(lambda row: len(find_peaks(-row.values)[0]), axis=1)
             df['Peak_to_Peak_Distance'] = df.iloc[:, :19].apply(peak_to_peak_distance, axis=1)
             df['Slope_Last_5'] = df.iloc[:, :19].apply(lambda row: slope_last_n(row.values, n=5), axis=1)
 
-            df['Lag_1'] = df['Value_19']
-            df['Lag_2'] = df['Value_18']
+            #df['Lag_1'] = df['Value_19']
+            #df['Lag_2'] = df['Value_18']
 
             df['Mean'] = df.iloc[:, :19].mean(axis=1)
             df['Variance'] =df.iloc[:, :19].var(axis = 1)
@@ -262,11 +271,15 @@ def CatBoost(X_train, X_val, X_test, Y_train, Y_val, Y_test):
     #)
 
     model = CatBoostClassifier(
-        depth=6,
+        #depth=6,
+        depth = 5,
         early_stopping_rounds=100,
-        iterations=3000,
-        l2_leaf_reg=3,
-        learning_rate=0.05,
+        #iterations=3000,
+        iterations=6000,
+        #l2_leaf_reg=3,
+        l2_leaf_reg=5,
+        #learning_rate=0.05,
+        learning_rate=0.04,
         loss_function='Logloss',
         custom_metric=['AUC'],
         verbose=100
@@ -298,10 +311,10 @@ def CatBoost(X_train, X_val, X_test, Y_train, Y_val, Y_test):
     print("Validation ROC-AUC: ", val_ROC_AUC)
     print("Test ROC-AUC: ", test_ROC_AUC)
 
-    return round(train_ROC_AUC,4), round(val_ROC_AUC,4), round(test_ROC_AUC,4)
+    return round(train_ROC_AUC,5), round(val_ROC_AUC,5), round(test_ROC_AUC,5)
 
 
-def train_catboost(real_df, synthetic_df, real_results_saved=False):
+def train_catboost(real_df, synthetic_df, results_path, real_results_saved=False):
     """
     Trains CatBoost models on real, synthetic, and mixed datasets using pre-split data.
 
@@ -314,7 +327,7 @@ def train_catboost(real_df, synthetic_df, real_results_saved=False):
         dict: ROC-AUC scores for each dataset type (real, synthetic, mixed).
     """
     
-    results_path = "data/07_model_output/real_results.pkl"
+    #results_path = "data/07_model_output/real_results.pkl"
     
     # Ensure directory exists
     os.makedirs(os.path.dirname(results_path), exist_ok=True)

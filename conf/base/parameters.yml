@@ -10,7 +10,18 @@ output_file: "path/to/your/output_graphs.txt"
 output_file_20: data/04_graphs/visibility_graphs_20.txt
 output_file_60: data/04_graphs/visibility_graphs_60.txt
 output_file_ordinal_partition_20: data/04_graphs/ordinal_partition_graphs_20.txt
-timegan_synthetic_data_path: data/05_synthetic_data/timegan_synthetic_data_20.npy
+#timegan_synthetic_data_path: data/05_synthetic_data/timegan_synthetic_data_20.npy
+
+timegan_synthetic_data_path: data/05_synthetic_data/timegan_synthetic_downsampled_20.pkl
+timegan_tsne_save_path_20: data/08_reporting/timegan_tsne_plot_20.png
+cgan_synthetic_data_path: data/05_synthetic_data/cgan_synthetic_paral_20_final.pkl
+cgan_tsne_save_path_20: data/08_reporting/cgan_tsne_plot_20.png
+sts_synthetic_data_path: data/05_synthetic_data/sts_synthetic_paral_20.pkl
+sts_tsne_save_path_20: data/08_reporting/sts_tsne_plot_20.png
+diffusionTS_synthetic_data_path: data/05_synthetic_data/diffusionTS_synthetic_downsampled_20_160.pkl
+diffusionTS_tsne_save_path_20: data/08_reporting/diffusionTS_tsne_plot_20.png
+diffusionTS_synthetic_data_path_whole: data/05_synthetic_data/diffusionTS_synthetic_20_160.pkl
+diffusionTS_tsne_save_path_20_whole: data/08_reporting/diffusionTS_tsne_plot_20_whole.png
 ts2g2_synthetic_data_path: data/05_synthetic_data/ts2g2_synthetic_data_20.pkl
 ts2g2_tsne_save_path_20: data/08_reporting/ts2g2_tsne_plot_20.png
 ts2g2_synthetic_data_path_60: data/05_synthetic_data/ts2g2_synthetic_data_60.pkl
@@ -23,6 +34,8 @@ ts2g2_ordinal_synthetic_data_path: data/05_synthetic_data/ts2g2_ordinal_syntheti
 ts2g2_ordinal_tsne_save_path_20: data/08_reporting/ts2g2_ordinal_tsne_plot_20.png
 ts2g2_ordinal_synthetic_data_path_60: data/05_synthetic_data/ts2g2_ordinal_synthetic_data_60.pkl
 ts2g2_ordinal_tsne_save_path_60: data/08_reporting/ts2g2_ordinal_tsne_plot_60.png
+ts2g2_multi_synthetic_data_path: data/05_synthetic_data/from_multigraphs/ts2g2_visibility_multigraphs_synthetic_data_20.pkl
+ts2g2_multi_tsne_save_path_20: data/08_reporting/ts2g2_multi_tsne_plot_20.png
 ordinal_part: True
 ordinal_no: False
 quantile: True
@@ -50,7 +63,8 @@ highlight_periods:
 
 filtering_dtw: "ma"
 
-ticker: "BAC"
+#ticker: "BAC"
+ticker: "AXP"
 segments:
   - ["2020-02-01", "2020-02-01"]
   - ["2020-02-01", "2020-11-01"]
@@ -72,6 +86,10 @@ segment_definitions:
   bank_crises: ['2023-03-01', '2023-05-01']
   IR_hikes22_cont: ['2023-05-01', '2023-08-01']
   after_IR_hikes22: ['2023-08-01', '2025-02-03']
+
+# filter tickers when generating timeseries
+filter_tickers_250: 250 
+filter_tickers_160: 160 
 
 output_directory_20: "data/04_graphs/visibility_20"
 output_directory_60: "data/04_graphs/visibility_60"
@@ -95,4 +113,5 @@ make_features_false_filter:
 
 save_real_results: True
 no_save_real_results: False
-
+results_path: "data/07_model_output/real_results.pkl"
+results_path_160: "data/07_model_output/real_results_160.pkl"

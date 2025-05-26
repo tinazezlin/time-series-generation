@@ -17,7 +17,7 @@ import time
 from datetime import datetime
 
 
-def create_graphs(sliced_data: pd.DataFrame, strategy: str = 'natural') -> dict:
+def create_graphs(sliced_data: pd.DataFrame, strategy: str = 'natural', filter_tickers: int = None) -> dict:
     """
     Transforms sequences in the sliced_data DataFrame into visibility graphs and saves them in one object/file.
 
@@ -26,6 +26,20 @@ def create_graphs(sliced_data: pd.DataFrame, strategy: str = 'natural') -> dict:
         strategy (str): The strategy for creating the visibility graph. Options are:
                         'natural', 'horizontal', 'ordinal'. Defaults to 'natural'.
     """
+    start_time = time.time()  # Start the timer
+    strategy_name = strategy
+
+            # ===================JUST FOR TIME EXECUTION MEASURING=================================
+    if filter_tickers:
+        if filter_tickers == 250:
+            tickers_file = "data/05_synthetic_data/tickers.txt"  # Change to tickers.json if needed
+        else:
+            tickers_file = "data/05_synthetic_data/tickers_160.txt"  # Change to tickers.json if needed
+        saved_tickers = load_tickers(tickers_file)
+        # Filter sliced data to only include saved tickers
+        filtered_columns = [col for col in sliced_data.columns if col in saved_tickers]
+        sliced_data = sliced_data[filtered_columns]
+        # =====================================================================================
 
     # Choose the visibility graph strategy based on the argument
     if strategy == 'natural':
@@ -41,10 +55,12 @@ def create_graphs(sliced_data: pd.DataFrame, strategy: str = 'natural') -> dict:
 
 
     graphs = {}
+    ticker_times = {}
 
     # Iterate through each row and column in the DataFrame
     for index, row in sliced_data.iterrows():
         for ticker in sliced_data.columns.drop(['Date', 'Date_Sequence'], errors='ignore'):
+            ticker_start_time = time.time()
             sequence = row[ticker]
             if isinstance(sequence, str):
                 try:
@@ -64,8 +80,44 @@ def create_graphs(sliced_data: pd.DataFrame, strategy: str = 'natural') -> dict:
 
                 except (ValueError, TypeError, json.JSONDecodeError) as e:
                     print(f"Skipping {ticker} at index {index} due to conversion error: {e}")
-    
-    # Save the graphs dictionary as a pickle object
+
+            ticker_end_time = time.time()
+            ticker_times[ticker] = round(ticker_end_time - ticker_start_time, 4)
+
+ # Save per-ticker total times
+    log_dir = "data/05_synthetic_data/runtime"
+    os.makedirs(log_dir, exist_ok=True)
+
+    per_ticker_log_path = os.path.join(log_dir, f"per_ticker_total_times_{strategy_name}.json")
+    if os.path.exists(per_ticker_log_path):
+        with open(per_ticker_log_path, "r") as f:
+            existing_ticker_times = json.load(f)
+    else:
+        existing_ticker_times = {}
+
+    existing_ticker_times.update(ticker_times)
+
+    with open(per_ticker_log_path, "w") as f:
+        json.dump(existing_ticker_times, f, indent=4)
+
+    # Save total runtime
+    total_runtime_log_path = os.path.join(log_dir, f"{strategy_name}_graphs_runtime_log.json")
+    total_elapsed_time = round(time.time() - start_time, 4)
+
+    total_times = {}
+    if os.path.exists(total_runtime_log_path):
+        with open(total_runtime_log_path, "r") as f:
+            total_times = json.load(f)
+
+    total_times["window_size_20"] = total_elapsed_time
+
+    with open(total_runtime_log_path, "w") as f:
+        json.dump(total_times, f, indent=4)
+
+    print(f"\n[INFO] Created {len(graphs)} graphs.")
+    print(f"[INFO] Total execution time: {total_elapsed_time:.2f} seconds")
+    print(f"[INFO] Per-ticker runtimes saved to: {per_ticker_log_path}")
+
     return graphs
 
 # MULTIGRAPHS
@@ -82,7 +134,7 @@ def create_multigraphs_fun(sliced_data: pd.DataFrame, strategy_name: str = 'natu
     """
 
     # Load tickers from the saved file
-    tickers_file = "data/05_synthetic_data/tickers.txt"  # Change to tickers.json if needed
+    tickers_file = "data/05_synthetic_data/tickers_160.txt"  # Change to tickers.json if needed
     saved_tickers = load_tickers(tickers_file)
 
     # Filter sliced data to only include saved tickers
@@ -101,8 +153,11 @@ def create_multigraphs_fun(sliced_data: pd.DataFrame, strategy_name: str = 'natu
 
     multigraphs = {}
     ticker_map = {}
+    per_segment_runtime = {}
 
     for index, row in sliced_data.iterrows():
+        start_time = time.time()
+
         multi = None
         used_tickers = []
         for ticker in sliced_data.columns.drop(['Date', 'Date_Sequence'], errors='ignore'):
@@ -132,6 +187,22 @@ def create_multigraphs_fun(sliced_data: pd.DataFrame, strategy_name: str = 'natu
             multigraphs[graph_name] = graph
             ticker_map[graph_name] = used_tickers 
             print(f"Created multigraph {graph_name}")
+        
+        end_time = time.time()
+        segment_name = f"multi_segment_{index}"
+        per_segment_runtime[segment_name] = round(end_time - start_time, 4)
+
+    # Save per-segment runtime log
+    log_dir = os.path.join("data", "05_synthetic_data", "runtime")
+    os.makedirs(log_dir, exist_ok=True)
+
+    timestamp_str = datetime.now().strftime("%Y%m%d_%H%M%S")
+    log_filename = f"multigraph_segment_runtimes_{timestamp_str}.json"
+    log_path = os.path.join(log_dir, log_filename)
+
+    with open(log_path, "w") as f:
+        json.dump(per_segment_runtime, f, indent=4)
+
 
     return multigraphs, ticker_map
 
@@ -163,7 +234,7 @@ def create_multigraphs(window_size: int, sliced_data: pd.DataFrame, strategy_nam
 
      # Runtime log filename
     timestamp_str = datetime.now().strftime("%Y%m%d_%H%M%S")
-    log_filename = f"multigraph_runtime_{strategy_name}_{window_size}_{timestamp_str}.json"
+    log_filename = f"multigraph_runtime_{strategy_name}_{window_size}_{timestamp_str}_160.json"
     log_path = os.path.join(log_dir, log_filename)
 
     # Save JSON log

@@ -6,100 +6,215 @@ def create_pipeline(**kwargs) -> Pipeline:
 # Whole
     make_features_orig = node( 
         func = make_features,
-        inputs=["sliced_data_dict_20", "params:make_features_false_filter.filter"],
+        inputs=["sliced_data_dict_20"],
         outputs= "orig_data_features",
         name= "make_features_orig_20"
     )
     # 255
     make_features_orig_filtered = node( 
         func = make_features,
-        inputs=["sliced_data_dict_20", "params:make_features_true_filter.filter"],
+        inputs=["sliced_data_dict_20", "params:filter_tickers_250" ],
         outputs= "orig_data_features_filtered",
         name= "make_features_orig_20_filtered"
+    )
+
+    # 160
+    make_features_orig_filtered_160 = node( 
+        func = make_features,
+        inputs=["sliced_data_dict_20", "params:filter_tickers_160" ],
+        outputs= "orig_data_features_filtered_160",
+        name= "make_features_orig_20_filtered_160"
     )
     # Whole
     make_features_ts2g2_20 = node( 
         func = make_features,
-        inputs=["ts2g2_synthetic_data_20", "params:make_features_false_filter.filter"],
+        inputs=["ts2g2_synthetic_data_20"],
         outputs= "ts2g2_data_features",
         name= "make_features_ts2g2_20"
     )
     # 255
     make_features_ts2g2_20_filtered = node( 
         func = make_features,
-        inputs=["ts2g2_synthetic_data_20", "params:make_features_true_filter.filter"],
+        inputs=["ts2g2_synthetic_data_20", "params:filter_tickers_250"],
         outputs= "ts2g2_data_features_filtered",
         name= "make_features_ts2g2_20_filtered"
+    )
+    # 160
+    make_features_ts2g2_20_filtered_160 = node( 
+        func = make_features,
+        inputs=["ts2g2_synthetic_data_20", "params:filter_tickers_160"],
+        outputs= "ts2g2_data_features_filtered_160",
+        name= "make_features_ts2g2_20_filtered_160"
     )
     # Whole
     make_features_ts2g2_horizontal_20 = node( 
         func = make_features,
-        inputs=["ts2g2_horizontal_synthetic_data_20", "params:make_features_false_filter.filter"],
+        inputs=["ts2g2_horizontal_synthetic_data_20"],
         outputs= "ts2g2_horizontal_data_features",
         name= "make_features_ts2g2_horizontal_20"
     )
     # 255
     make_features_ts2g2_horizontal_20_filtered = node( 
         func = make_features,
-        inputs=["ts2g2_horizontal_synthetic_data_20", "params:make_features_true_filter.filter"],
+        inputs=["ts2g2_horizontal_synthetic_data_20", "params:filter_tickers_250"],
         outputs= "ts2g2_horizontal_data_features_filtered",
         name= "make_features_ts2g2_horizontal_20_filtered"
+    )
+
+    # 255
+    make_features_ts2g2_horizontal_20_filtered_160 = node( 
+        func = make_features,
+        inputs=["ts2g2_horizontal_synthetic_data_20", "params:filter_tickers_160"],
+        outputs= "ts2g2_horizontal_data_features_filtered_160",
+        name= "make_features_ts2g2_horizontal_20_filtered_160"
     )
 
     # MULTIGRAPHS
     # Whole
     make_features_ts2g2_multi_20 = node( 
         func = make_features,
-        inputs=["ts2g2_visibility_multigraphs_synthetic_data_20", "params:make_features_false_filter.filter"],
+        inputs=["ts2g2_visibility_multigraphs_synthetic_data_20"],
         outputs= "ts2g2_multigrphs_data_features",
         name= "make_features_ts2g2_multigraphs_20"
     )
     # 255
     make_features_ts2g2_multi_20_filtered = node( 
         func = make_features,
-        inputs=["ts2g2_visibility_multigraphs_synthetic_data_20", "params:make_features_true_filter.filter"],
+        inputs=["ts2g2_visibility_multigraphs_synthetic_data_20", "params:filter_tickers_250"],
         outputs= "ts2g2_multigraphs_data_features_filtered",
         name= "make_features_ts2g2_multigraphs_20_filtered"
+    )
+    # 160
+    make_features_ts2g2_multi_20_filtered_160 = node( 
+        func = make_features,
+        inputs=["ts2g2_visibility_multigraphs_synthetic_data_20", "params:filter_tickers_160"],
+        outputs= "ts2g2_multigraphs_data_features_filtered_160",
+        name= "make_features_ts2g2_multigraphs_20_filtered_160"
     )
 
     # Whole 
     make_features_timegan = node( 
         func = make_features,
-        inputs=["downsampled_timegan_synthetic_data", "params:make_features_false_filter.filter"],
+        inputs=["downsampled_timegan_synthetic_data"],
         outputs= "timegan_data_features",
         name= "make_features_timegan"
     )
     # 255
     make_features_timegan_filtered = node( 
         func = make_features,
-        inputs=["downsampled_timegan_synthetic_data", "params:make_features_true_filter.filter"],
+        inputs=["downsampled_timegan_synthetic_data", "params:filter_tickers_250"],
         outputs= "timegan_data_features_filtered",
         name= "make_features_timegan_filtered"
     )
+    
+    # 255 + downsampled_similarity
+    make_features_timegan_similarity_filtered = node( 
+        func = make_features,
+        inputs=["downsampled_similarity_timegan_synthetic_data", "params:filter_tickers_250"],
+        outputs= "timegan_similarity_data_features_filtered",
+        name= "make_features_similarity_timegan_filtered"
+    )
+
+    # 160
+    make_features_timegan_filtered_160 = node( 
+        func = make_features,
+        inputs=["downsampled_timegan_synthetic_data", "params:filter_tickers_160"],
+        outputs= "timegan_data_features_filtered_160",
+        name= "make_features_timegan_filtered_160"
+    )
+
+    # 160
+    make_features_timegan_filtered_whole_160 = node( 
+        func = make_features,
+        inputs=["timegan_synthetic_original_scale", "params:filter_tickers_160"],
+        outputs= "timegan_data_features_filtered_whole_160",
+        name= "make_features_timegan_filtered_whole_160"
+    )
+        # 160
+    make_features_timegan_filtered_whole_scaled_160 = node( 
+        func = make_features,
+        inputs=["timegan_synthetic_data_20_filtered", "params:filter_tickers_160"],
+        outputs= "timegan_data_features_filtered_whole_scaled_160",
+        name= "make_features_timegan_filtered_whole_scaled_160"
+    )
+
     #255
     make_features_cgan = node( 
         func = make_features,
-        inputs=["cgan_synthetic_data_20_final", "params:make_features_false_filter.filter"],
+        inputs=["cgan_synthetic_data_20_final"],
         outputs= "cgan_data_features",
         name= "make_features_cgan"
     )
+
+    # 160
+    make_features_cgan_filtered_160 = node( 
+        func = make_features,
+        inputs=["cgan_synthetic_data_20_final", "params:filter_tickers_160"],
+        outputs= "cgan_data_features_filtered_160",
+        name= "make_features_cgan_filtered_160"
+    )
+
     # 255
     make_features_sts = node( 
         func = make_features,
-        inputs=["sts_synthetic_data_20", "params:make_features_false_filter.filter"],
+        inputs=["sts_synthetic_data_20"],
         outputs= "sts_data_features",
         name= "make_features_sts"
     )
+
+    # 160
+    make_features_sts_filtered_160 = node( 
+        func = make_features,
+        inputs=["sts_synthetic_data_20", "params:filter_tickers_160"],
+        outputs= "sts_data_features_filtered_160",
+        name= "make_features_sts_filtered_160"
+    )
+
+    make_features_diffusionTS_160 = node( 
+        func = make_features,
+        inputs=["diffusionTS_synthetic_data_20_160", "params:filter_tickers_160"],
+        outputs= "diffusionTS_data_features_160",
+        name= "make_features_diffusionTS_160"
+    )
+
+    # 160
+    make_features_diffusionTS_downsampled_160 = node( 
+        func = make_features,
+        inputs=["diffusionTS_synthetic_data_downsampled_20_160", "params:filter_tickers_160"],
+        outputs= "diffusionTS_data_downsampled_features_160",
+        name= "make_features_diffusionTS_downsampled_160"
+    )
+    
+    # 160 + similarity downsampling
+    make_features_diffusionTS_downsampled_similarity_160 = node( 
+        func = make_features,
+        inputs=["diffusionTS_synthetic_data_downsampled_similarity_20_160", "params:filter_tickers_160"],
+        outputs= "diffusionTS_data_downsampled_similarity_features_160",
+        name= "make_features_diffusionTS_downsampled_similarity_160"
+    )
     return Pipeline([make_features_orig,
                      make_features_orig_filtered,
+                     make_features_orig_filtered_160,
                      make_features_ts2g2_20,
                      make_features_ts2g2_20_filtered,
+                     make_features_ts2g2_20_filtered_160,
                      make_features_ts2g2_horizontal_20,
                      make_features_ts2g2_horizontal_20_filtered, 
+                     make_features_ts2g2_horizontal_20_filtered_160,
                      make_features_ts2g2_multi_20,
                      make_features_ts2g2_multi_20_filtered,
+                     make_features_ts2g2_multi_20_filtered_160,
                      make_features_timegan,
                      make_features_timegan_filtered,
+                     make_features_timegan_similarity_filtered,
+                     make_features_timegan_filtered_160,
+                     make_features_timegan_filtered_whole_160, 
+                     make_features_timegan_filtered_whole_scaled_160,
                      make_features_cgan,
-                     make_features_sts
+                     make_features_cgan_filtered_160,
+                     make_features_sts,
+                     make_features_sts_filtered_160,
+                     make_features_diffusionTS_160,
+                     make_features_diffusionTS_downsampled_160,
+                     make_features_diffusionTS_downsampled_similarity_160
     ])

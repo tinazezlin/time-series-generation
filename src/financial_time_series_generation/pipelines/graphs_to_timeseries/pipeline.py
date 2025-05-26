@@ -6,42 +6,56 @@ def create_pipeline(**kwargs) -> Pipeline:
     # NATURAL VISIBILITY
     graph_to_timeseries_20_node = node(
         func=graphs_to_timeseries,
-        inputs="visibility_graphs_dict_20",
+        inputs=["visibility_graphs_dict_20","params:natural_visibility_strategy"],
         outputs="ts2g2_synthetic_data_20",
         name="graph_to_timeseries_20"
     )
 
     graph_to_timeseries_20_filtered_node = node(
         func=graphs_to_timeseries,
-        inputs="visibility_graphs_dict_20_filtered",
+        inputs=["visibility_graphs_dict_20_filtered", "params:natural_visibility_strategy"],
         outputs="ts2g2_synthetic_data_20_fitered",
         name="graph_to_timeseries_20_filtered"
     )
 
+    graph_to_timeseries_20_filtered_node_160 = node(
+        func=graphs_to_timeseries,
+        inputs=["visibility_graphs_dict_20_filtered_160", "params:natural_visibility_strategy"],
+        outputs="ts2g2_synthetic_data_20_fitered_160",
+        name="graph_to_timeseries_20_filtered_160"
+    )
+
     graph_to_timeseries_60_node = node(
         func=graphs_to_timeseries,
-        inputs="visibility_graphs_dict_60",
+        inputs=["visibility_graphs_dict_60", "params:natural_visibility_strategy"],
         outputs="ts2g2_synthetic_data_60",
         name="graph_to_timeseries_60"
     )
     # HORIZONTAL VISIBILITY
     horizontal_graph_to_timeseries_20_node = node(
         func=graphs_to_timeseries,
-        inputs="horizontal_visibility_graphs_dict_20",
+        inputs=["horizontal_visibility_graphs_dict_20","params:horizontal_visibility_strategy"],
         outputs="ts2g2_horizontal_synthetic_data_20",
         name="horizontal_graph_to_timeseries_20"
     )
 
     horizontal_graph_to_timeseries_20_filtered_node = node(
         func=graphs_to_timeseries,
-        inputs="horizontal_visibility_graphs_dict_20_filtered",
+        inputs=["horizontal_visibility_graphs_dict_20_filtered", "params:horizontal_visibility_strategy"],
         outputs="ts2g2_horizontal_synthetic_data_20_filtered",
         name="horizontal_graph_to_timeseries_20_filtered"
     )
 
+    horizontal_graph_to_timeseries_20_filtered_node_160 = node(
+        func=graphs_to_timeseries,
+        inputs=["horizontal_visibility_graphs_dict_20_filtered_160", "params:horizontal_visibility_strategy"],
+        outputs="ts2g2_horizontal_synthetic_data_20_filtered_160",
+        name="horizontal_graph_to_timeseries_20_filtered_160"
+    )
+
     horizontal_graph_to_timeseries_60_node = node(
         func=graphs_to_timeseries,
-        inputs="horizontal_visibility_graphs_dict_60",
+        inputs=["horizontal_visibility_graphs_dict_60", "params:horizontal_visibility_strategy"],
         outputs="ts2g2_horizontal_synthetic_data_60",
         name="horizontal_graph_to_timeseries_60"
     )
@@ -49,14 +63,14 @@ def create_pipeline(**kwargs) -> Pipeline:
     # ORDINAL PARTITION
     ordinal_graph_to_timeseries_20_node = node(
         func=graphs_to_timeseries,
-        inputs=["ordinal_partition_graphs_dict_20", "params:ordinal_part"],
+        inputs=["ordinal_partition_graphs_dict_20", "params:ordinal_parititon_strategy"],
         outputs="ts2g2_ordinal_synthetic_data_20",
         name="ordinal_graph_to_timeseries_20"
     )
 
     ordinal_graph_to_timeseries_60_node = node(
         func=graphs_to_timeseries,
-        inputs="ordinal_partition_graphs_dict_60",
+        inputs=["ordinal_partition_graphs_dict_60",  "params:ordinal_parititon_strategy"],
         outputs="ts2g2_ordinal_synthetic_data_60",
         name="ordinal_graph_to_timeseries_60"
     )
@@ -64,7 +78,7 @@ def create_pipeline(**kwargs) -> Pipeline:
     # QUANTILE
     quantile_graph_to_timeseries_20_node = node(
         func=graphs_to_timeseries,
-        inputs=["quantile_graphs_dict_20","params:ordinal_no", "params:quantile"],
+        inputs=["quantile_graphs_dict_20", "params:quantile_strategy"],
         outputs="ts2g2_quantile_synthetic_data_20",
         name="quantile_graph_to_timeseries_20"
     )
@@ -77,6 +91,14 @@ def create_pipeline(**kwargs) -> Pipeline:
         name="multigraph_to_timeseries_20"
     )
 
+    multigraph_to_timeseries_20_node_160 = node(
+        func=multigraphs_to_timeseries,
+        inputs=["visibility_multigraphs_dict_20_160","ticker_map_160"],
+        outputs="ts2g2_visibility_multigraphs_synthetic_data_20_160",
+        name="multigraph_to_timeseries_20_160"
+    )
+
+
     # ========================= PLOT =========================================
 
     plot_original_synthetic_ts2g2_20 =  node(
@@ -87,13 +109,16 @@ def create_pipeline(**kwargs) -> Pipeline:
     )
     return Pipeline([graph_to_timeseries_20_node, 
                      graph_to_timeseries_20_filtered_node,
+                     graph_to_timeseries_20_filtered_node_160,
                      graph_to_timeseries_60_node, 
                      horizontal_graph_to_timeseries_20_node,
                      horizontal_graph_to_timeseries_20_filtered_node,
+                      horizontal_graph_to_timeseries_20_filtered_node_160,
                      horizontal_graph_to_timeseries_60_node,
                      ordinal_graph_to_timeseries_20_node,
                      ordinal_graph_to_timeseries_60_node,
                      quantile_graph_to_timeseries_20_node,
                      multigraph_to_timeseries_20_node,
+                     multigraph_to_timeseries_20_node_160,
                      plot_original_synthetic_ts2g2_20
     ])

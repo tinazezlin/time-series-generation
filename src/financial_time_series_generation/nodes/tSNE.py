@@ -61,6 +61,9 @@ def generate_tsne_plot(sliced_data: pd.DataFrame, synthetic_data_path: str, save
 
             stacked_data = np.vstack(transformed_data)
             synthetic_data_original_scale = stacked_data.reshape(-1, wind_len, 1)
+
+            mask = ~np.isnan(synthetic_data_original_scale).any(axis=(1, 2))
+            synthetic_data_original_scale = synthetic_data_original_scale[mask]
     else:
         raise ValueError(f"Unsupported file format: {synthetic_data_path}. Please provide a .npy or .pkl file.")
 
@@ -82,4 +85,104 @@ def generate_tsne_plot(sliced_data: pd.DataFrame, synthetic_data_path: str, save
     # Save the plot
     plt.savefig(save_path)
     plt.close()
+
+
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.manifold import TSNE
+from sklearn.decomposition import PCA
+from matplotlib.lines import Line2D
+
+def generate_tsne_plot_diffusionTS(
+    ori_dict,
+    gen_dict,
+    save_path= None
+):
+    """
+    Visualize multiple time series (real vs synthetic) in one t-SNE/PCA plot, matching the style of generate_tsne_plot.
+
+    Args:
+        ori_dict: dict of original time series, shape (N, T, D) per key
+        gen_dict: dict of synthetic time series, shape (N, T, D) per key
+        analysis: 'tsne' or 'pca'
+        compare: max number of samples per series
+        save_path: path to save the generated plot
+    """
+    data = []
+    labels = []
+
+
+    for key in ori_dict:
+        ori_data = ori_dict[key]
+        gen_data = gen_dict.get(key)
+
+        if ori_data is None or gen_data is None:
+            continue
+
+        compare=100
+
+        sample_size = min(compare, ori_data.shape[0], gen_data.shape[0])
+        idx = np.random.permutation(sample_size)
+
+        for j in idx:
+            ori_sample = np.mean(ori_data[j], axis=1)  # (T,)
+            gen_sample = np.mean(gen_data[j], axis=1)  # (T,)
+
+            data.append(ori_sample)
+            labels.append('hist')
+
+            data.append(gen_sample)
+            labels.append('gen')
+
+    data = np.array(data)
+
+    # Apply dimensionality reduction
+
+
+    reducer = TSNE(n_components=2, perplexity=10, n_iter=300, verbose=1)
+
+
+    reduced = reducer.fit_transform(data)
+
+    # Plotting
+    plt.figure(figsize=(10, 8))
+
+    palette = {"hist": "blue", "gen": "yellow"}
+    markers = {"hist": "<", "gen": "H"}
+
+    for label in ["hist", "gen"]:
+        idxs = [i for i, l in enumerate(labels) if l == label]
+        plt.scatter(
+            reduced[idxs, 0],
+            reduced[idxs, 1],
+            c=palette[label],
+            marker=markers[label],
+            alpha=0.3,
+            s=30,
+            label=label
+        )
+
+    # Custom legend
+    custom_legend = [
+        Line2D([0], [0], marker='<', color='w', label='hist',
+               markerfacecolor='blue', markersize=10),
+        Line2D([0], [0], marker='o', color='w', label='gen',
+               markerfacecolor='yellow', markersize=10)
+    ]
+    #plt.legend(handles=custom_legend)
+
+    plt.legend(
+        bbox_to_anchor=(1, 1),
+        loc=1,
+        borderaxespad=0,
+        fontsize=20,
+        markerscale=3,
+    )
+
+    # Final plot touches
+    plt.axis('off')
+    plt.tight_layout()
+    plt.savefig(save_path)
+    plt.close()
+
 

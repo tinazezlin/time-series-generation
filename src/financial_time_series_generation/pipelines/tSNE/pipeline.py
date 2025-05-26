@@ -1,5 +1,5 @@
 from kedro.pipeline import Pipeline, node, pipeline
-from .nodes import generate_tsne_plot
+from .nodes import generate_tsne_plot, generate_tsne_plot_diffusionTS
 
 def create_pipeline(**kwargs) -> Pipeline:
     # ============ ts2g2 method graphs to timeseries + tSNE plots =========================================================
@@ -22,6 +22,20 @@ def create_pipeline(**kwargs) -> Pipeline:
         inputs=["sliced_data_20", "params:cgan_synthetic_data_path", "params:cgan_tsne_save_path_20"],  
         outputs=None,  # No need to return anything since it's just plotting
         name="cgan_tsne_plot",
+    )
+
+    tsne_plot_node_diffusionTS = node(
+        func=generate_tsne_plot_diffusionTS,
+        inputs=["diffusionTS_orig_data_20_160", "params:diffusionTS_synthetic_data_path", "params:diffusionTS_tsne_save_path_20"],  
+        outputs=None,  # No need to return anything since it's just plotting
+        name="diffusionTS_tsne_plot",
+    )
+
+    tsne_plot_node_diffusionTS_whole = node(
+        func=generate_tsne_plot_diffusionTS,
+        inputs=["diffusionTS_orig_data_20_160", "diffusionTS_synthetic_data_20_160", "params:diffusionTS_tsne_save_path_20_whole"],  
+        outputs=None,  # No need to return anything since it's just plotting
+        name="diffusionTS_whole_tsne_plot",
     )
 
     tsne_plot_node_ts2g2_20 = node(
@@ -78,6 +92,8 @@ def create_pipeline(**kwargs) -> Pipeline:
     return Pipeline([tsne_plot_node_timegan,
                      tsne_plot_node_sts,
                      tsne_plot_node_cgan, 
+                     tsne_plot_node_diffusionTS,
+                     tsne_plot_node_diffusionTS_whole,
                      tsne_plot_node_ts2g2_20, 
                      tsne_plot_node_ts2g2_60,
                      horizontal_tsne_plot_node_ts2g2_20,

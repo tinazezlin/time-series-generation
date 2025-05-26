@@ -6,6 +6,9 @@ import pandas as pd
 from concurrent.futures import ProcessPoolExecutor
 import ast
 from timegan import timegan  # Ensure this is correctly imported
+#from financial_time_series_generation.nodes.STS import load_tickers
+import json
+import datetime
 
 #====== window size ===============================
 import sys
@@ -49,6 +52,19 @@ def real_data_loading(data, seq_len):
     idx = np.random.permutation(len(temp_data))    
     return [temp_data[i] for i in idx]
 
+def load_tickers(file_path):
+    """Loads tickers from a saved file (either txt or json)."""
+    if file_path.endswith(".txt"):
+        with open(file_path, "r") as file:
+            tickers = [line.strip() for line in file.readlines()]
+    elif file_path.endswith(".json"):
+        with open(file_path, "r") as file:
+            tickers = json.load(file)
+    else:
+        raise ValueError("Unsupported file format. Use .txt or .json")
+    
+    return set(tickers)  # Convert to set for fast lookup
+
 
 # =================== TimeGAN Training ===================
 
@@ -58,13 +74,13 @@ project_path = "/home/tinaz/my_projects/time-series-generation-kedro/financial-t
 def train_timegan_for_column(column, data, seq_len, save_dir):
     """Trains TimeGAN on a specific column and saves synthetic data."""
     
-    output_path = f"{save_dir}/{column}_synthetic.pkl"
+   # output_path = f"{save_dir}/{column}_synthetic.pkl"
 
     # Skip training if the column was already processed
-    if os.path.exists(output_path):
-        print(f"Skipping {column}, already processed.")
-        with open(output_path, "rb") as f:
-            return column, pickle.load(f)
+   # if os.path.exists(output_path):
+   #     print(f"Skipping {column}, already processed.")
+   #     with open(output_path, "rb") as f:
+   #         return column, pickle.load(f)
 
     print(f"Training TimeGAN for column: {column} (Window: {seq_len})")
 
@@ -103,8 +119,8 @@ def train_timegan_for_column(column, data, seq_len, save_dir):
     print(f"Elapsed time for {column}: {(end - start) / 60:.2f} min")
 
     # Save results immediately
-    with open(output_path, "wb") as f:
-        pickle.dump(synthetic_data, f)
+   # with open(output_path, "wb") as f:
+   #     pickle.dump(synthetic_data, f)
 
     return column, synthetic_data
 
@@ -123,11 +139,21 @@ def generate_synthetic_timegan_cols(sliced_data: pd.DataFrame, window_size: int)
     Returns:
         dict: Dictionary where keys are ticker names, and values are lists of synthetic sequences.
     """
+
+    # ===================JUST FOR TIME EXECUTION MEASURING=================================
+    tickers_file = "data/05_synthetic_data/tickers.txt"  # Change to tickers.json if needed
+    saved_tickers = load_tickers(tickers_file)
+
+    # Filter sliced data to only include saved tickers
+    filtered_columns = [col for col in sliced_data.columns if col in saved_tickers]
+    sliced_data = sliced_data[filtered_columns]
+    print(sliced_data)
+    # =====================================================================================
     
     # Create separate folder for each window size
     experiment_name = f"timegan_experiment_{window_size}"
     save_dir = f"{project_path}/data/05_synthetic_data/{experiment_name}"
-    os.makedirs(save_dir, exist_ok=True)
+   # os.makedirs(save_dir, exist_ok=True)
 
     # Drop unnecessary columns
     sliced_data = sliced_data.drop(columns=['Date', 'Date_Sequence'], errors='ignore')
@@ -155,12 +181,12 @@ def generate_synthetic_timegan_cols(sliced_data: pd.DataFrame, window_size: int)
         pickle.dump(synthetic_results, f)
 
     print(f"Final synthetic dataset saved: {final_output_path}") """
-    if len(synthetic_results) > 0:
-        print(f"Saving final synthetic dataset with {len(synthetic_results)} keys.")
-        with open(final_output_path, "wb") as f:
-            pickle.dump(synthetic_results, f)
-    else:
-        print("No synthetic data to save!")
+   # if len(synthetic_results) > 0:
+   #     print(f"Saving final synthetic dataset with {len(synthetic_results)} keys.")
+   #     with open(final_output_path, "wb") as f:
+   #         pickle.dump(synthetic_results, f)
+   # else:
+   #     print("No synthetic data to save!")
         
     return synthetic_results
 
@@ -182,6 +208,37 @@ if __name__ == "__main__":
 
     # Load sliced data
     sliced_data = load_sliced_data(window_size)
+    # Start time tracking
+    start_time = time.time()
+   # start_timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     
     # Run TimeGAN (train column-wise and save incrementally)
     generate_synthetic_timegan_cols(sliced_data, window_size)
+
+    # End time tracking
+    end_time = time.time()
+   # end_timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    elapsed_minutes = (end_time - start_time) / 60
+
+    # Create a dictionary to store the runtime info
+    runtime_log = {
+        "window_size": window_size,
+    #    "start_time": start_timestamp,
+    #    "end_time": end_timestamp,
+        "elapsed_minutes": round(elapsed_minutes, 4)
+    }
+
+    # Set path and save JSON file
+    log_dir = os.path.join("data", "05_synthetic_data", "runtime")
+    os.makedirs(log_dir, exist_ok=True)
+
+     # Runtime log filename
+    #timestamp_str = datetime.now().strftime("%Y%m%d_%H%M%S")
+    log_filename = f"timegan_runtime_{window_size}.json"
+    log_path = os.path.join(log_dir, log_filename)
+
+    # Save JSON log
+    with open(log_path, "w") as f:
+        json.dump(runtime_log, f, indent=4)
+
+    print(f"Runtime log saved to: {log_path}") 

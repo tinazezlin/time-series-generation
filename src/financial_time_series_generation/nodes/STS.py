@@ -166,7 +166,7 @@ def load_tickers(file_path):
     return set(tickers)  # Convert to set for fast lookup
 
 
-def run_sts(window_size):
+def run_sts(window_size, filter_tickers: int = None):
     """Run STS training for all columns, logging execution time per column and total runtime."""
     print(f"Running STS for window size {window_size}")
 
@@ -175,17 +175,19 @@ def run_sts(window_size):
 
     sliced_data = load_sliced_data(window_size)
 
-    # Load tickers from the saved file
-    tickers_file = "data/05_synthetic_data/tickers.txt"  # Change to tickers.json if needed
-    saved_tickers = load_tickers(tickers_file)
-
-    # Filter sliced data to only include saved tickers
-    filtered_columns = [col for col in sliced_data.columns if col in saved_tickers]
-    filtered_sliced_data = sliced_data[filtered_columns]
+    if filter_tickers:
+        if filter_tickers == 250:
+            tickers_file = "data/05_synthetic_data/tickers.txt"  # Change to tickers.json if needed
+        else:
+            tickers_file = "data/05_synthetic_data/tickers_160.txt"  # Change to tickers.json if needed
+        saved_tickers = load_tickers(tickers_file)
+        # Filter sliced data to only include saved tickers
+        filtered_columns = [col for col in sliced_data.columns if col in saved_tickers]
+        sliced_data = sliced_data[filtered_columns]
 
     total_start_time = time.time()  # Start timer for entire execution
 
-    generate_synthetic_sts_cols(filtered_sliced_data, window_size)
+    generate_synthetic_sts_cols(sliced_data, window_size)
 
     total_elapsed_time = time.time() - total_start_time  # Total runtime
 
@@ -203,3 +205,34 @@ def run_sts(window_size):
         return synthetic_data  # Return the synthetic data
     else:
         raise FileNotFoundError(f"Synthetic data file not found at {synthetic_data_path}")
+    
+
+def filter_synthetic_data(synthetic_data: dict, filter_tickers: int = 160) -> dict:
+    """
+    Filters synthetic data based on a list of tickers in a text file.
+
+    Parameters:
+        synthetic_data (dict): Dictionary with ticker keys and associated data.
+        filter_tickers (int): Number of tickers to filter by (e.g., 160 or 250). Determines which file to load.
+
+    Returns:
+        dict: Filtered synthetic data.
+    """
+    # Load tickers from the text file
+
+    if filter_tickers:
+        if filter_tickers == 250:
+            tickers_file = "data/05_synthetic_data/tickers.txt"  # Change to tickers.json if needed
+        else:
+            tickers_file = "data/05_synthetic_data/tickers_160.txt"  # Change to tickers.json if needed
+        
+        saved_tickers = load_tickers(tickers_file)
+
+    # Filter the dictionary
+    filtered = {
+        ticker: value
+        for ticker, value in synthetic_data.items()
+        if ticker in saved_tickers
+    }
+
+    return filtered

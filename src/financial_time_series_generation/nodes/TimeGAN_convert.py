@@ -1,10 +1,35 @@
 import numpy as np
-from typing import Dict
+from typing import Dict, List
 import pickle
 import os
 from pathlib import Path
 import pandas as pd
 from financial_time_series_generation.nodes.TimeGAN_tsgm import safe_eval
+from fastdtw import fastdtw
+from scipy.spatial.distance import euclidean
+import ast
+
+
+project_path = "/home/tinaz/my_projects/time-series-generation-kedro/financial-time-series-generation"
+
+
+def load_sliced_data(window_size):
+    """Load sliced_data_{window_size} from the saved pickle file."""
+    file_path = f"{project_path}/sliced_data_{window_size}.pkl"
+    if os.path.exists(file_path):
+        return pd.read_pickle(file_path)
+    else:
+        raise FileNotFoundError(f"{file_path} not found! Ensure sliced_data_{window_size} is properly saved.")
+
+def safe_eval(val):
+    """Safely evaluates string representations of lists and handles NaNs properly."""
+    if isinstance(val, str):
+        try:
+            val = val.replace("nan", "None")  # Handle NaN values
+            return ast.literal_eval(val)
+        except (SyntaxError, ValueError):
+            return np.nan  # Return NaN if parsing fails
+    return val
 
 
 def save_min_max_for_timegan(sliced_data: pd.DataFrame, save_path: str) -> None:
@@ -111,4 +136,74 @@ def downsample_sequences(data: dict, num_samples: int) -> Dict:
         else:
             downsampled_data[col] = []  # Keep empty if no sequences exist
     
+    return downsampled_data
+
+
+def downsample_by_similarity(
+    window_size: int,
+    data: Dict[str, List[List[float]]],
+    num_samples: int
+) -> Dict[str, List[List[float]]]:
+    """
+    Downsample sequences for each ticker based on similarity to the original time series.
+    Keeps the `num_samples` most similar sequences (using DTW).
+
+    Args:
+        window_size (int): Number of prices in one sequence.
+        data (Dict[str, List[List[float]]]): Sliced sequences per ticker.
+        num_samples (int): Number of sequences to keep.
+
+    Returns:
+        Dict[str, List[List[float]]]: Downsampled sequences per ticker.
+    """
+
+    sliced_data = load_sliced_data(window_size)
+    sliced_data = sliced_data.drop(columns=["Date", "Date_Sequence"], errors="ignore")
+
+    # Evaluate and clean each column
+    cleaned_data = {}
+    for col in sliced_data.columns:
+        cleaned_sequences = []
+        for seq in sliced_data[col].dropna():
+            try:
+                parsed = safe_eval(seq) if isinstance(seq, str) else seq
+                arr = np.array(parsed, dtype=np.float32)
+                if not np.isnan(arr).any():
+                    cleaned_sequences.append(arr.tolist())
+            except Exception:
+                continue
+        cleaned_data[col] = cleaned_sequences
+
+    downsampled_data = {}
+
+    for ticker, sequences in data.items():
+        full_series_raw = cleaned_data.get(ticker, [])
+
+        # Flatten the full series to 1D float array
+        flat_series = []
+        for seq in full_series_raw:
+            if isinstance(seq, list):
+                flat_series.extend(seq)
+        #if not flat_series or not sequences:
+        if len(flat_series) == 0 or len(sequences) == 0:
+            downsampled_data[ticker] = sequences
+            continue
+
+        full_series = np.array(flat_series, dtype=np.float32)
+
+        # Compute DTW distance between each sequence and the full_series
+        distances = []
+        for seq in sequences:
+            try:
+                distance, _ = fastdtw(seq, full_series, dist=euclidean)
+                distances.append(distance)
+            except Exception:
+                distances.append(np.inf)  # If DTW fails, treat as far away
+
+        # Sort and select most similar sequences
+        sorted_indices = np.argsort(distances)
+        num_to_keep = min(len(sequences), num_samples)
+        selected_sequences = [sequences[i] for i in sorted_indices[:num_to_keep]]
+        downsampled_data[ticker] = selected_sequences
+
     return downsampled_data

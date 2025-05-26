@@ -20,7 +20,7 @@ import hashlib
 def convert_to_short_hash(name: str) -> str:
     return hashlib.md5(name.encode()).hexdigest()[:5] 
 
-def graphs_to_timeseries(graphs_dict: dict, ordinal_partition: bool = False, quantile: bool = False) -> dict:
+def graphs_to_timeseries(graphs_dict: dict, strategy: str = 'natural') -> dict:
     """
     Convert visibility graphs back into time series data.
 
@@ -32,6 +32,9 @@ def graphs_to_timeseries(graphs_dict: dict, ordinal_partition: bool = False, qua
     Returns:
         dict: Dictionary where keys are ticker names and values are lists of sequences for each graph.
     """
+
+    start_time = time.time()  # Start the timer
+
     # Group graphs by ticker name
     grouped_graphs = {}
     for key, g in graphs_dict.items():
@@ -42,17 +45,20 @@ def graphs_to_timeseries(graphs_dict: dict, ordinal_partition: bool = False, qua
 
     # Convert graphs to time series
     timeseries_dict = {}
+    ticker_times = {}
+
     for ticker, graph_list in grouped_graphs.items():
+        ticker_start_time = time.time()
         time_series_list = []
         for g in graph_list:
-            if ordinal_partition:
+            if strategy == 'ordinal':
                 seq = g.to_sequence(
                     ToSequenceVisitorOrdinalPartition()
                     .next_node_strategy(StrategySelectNextNodeRandomWithRestart())
                     .next_value_strategy(StrategyNextValueInNodeOrdinalPartition())
                     .ts_length(len(g.graph))
                 )
-            elif quantile:
+            elif strategy == 'quantile':
                 seq = g.to_sequence(
                     ToSequenceVisitorQuantile()
                     .next_node_strategy(StrategySelectNextNodeRandomWithRestart())
@@ -72,6 +78,44 @@ def graphs_to_timeseries(graphs_dict: dict, ordinal_partition: bool = False, qua
 
         # Store each graph's sequences separately
         timeseries_dict[ticker] = time_series_list
+        ticker_end_time = time.time()
+        ticker_times[ticker] = round(ticker_end_time - ticker_start_time, 4)
+    
+    # Merge with existing per-ticker graph creation times
+    log_dir = "/home/tinaz/my_projects/time-series-generation-kedro/financial-time-series-generation/data/05_synthetic_data/runtime"
+    per_ticker_log_path = os.path.join(log_dir, f"per_ticker_total_times_{strategy}.json")
+
+    if os.path.exists(per_ticker_log_path):
+        with open(per_ticker_log_path, "r") as f:
+            existing_ticker_times = json.load(f)
+    else:
+        existing_ticker_times = {}
+
+    # Combine times
+    for ticker, new_time in ticker_times.items():
+        existing_time = existing_ticker_times.get(ticker, 0)
+        combined_time = round(existing_time + new_time, 4)
+        existing_ticker_times[ticker] = combined_time
+
+    with open(per_ticker_log_path, "w") as f:
+        json.dump(existing_ticker_times, f, indent=4)
+
+    end_time = time.time()  # End the timer
+    elapsed_time = end_time - start_time  # Compute elapsed time in seconds
+
+    log_file_path = f"/home/tinaz/my_projects/time-series-generation-kedro/financial-time-series-generation/data/05_synthetic_data/runtime/ts2g2_horizontal_runtime_log.json"
+    
+    # Create a dictionary to store execution times
+    runtime_data = {}
+    if os.path.exists(log_file_path):
+        with open(log_file_path, "r") as f:
+            runtime_data = json.load(f)  # Load existing log if it exists
+
+    # Store runtime for the current execution
+    runtime_data[f"window_size_20"] = elapsed_time
+
+    with open(log_file_path, "w") as f:
+        json.dump(runtime_data, f, indent=4)  # Save to JSON file
 
     return timeseries_dict
 
@@ -92,6 +136,7 @@ def multigraphs_to_timeseries_fun(multigraphs_dict: dict, ticker_map: dict,
         dict: Dictionary where keys are ticker names and values are lists of sequences across dates.
     """
     timeseries_dict = {}
+    runtime_per_multigraph = {}
 
     print(f"[INFO] Starting conversion of {len(multigraphs_dict)} multigraphs.")
     print(f"[DEBUG] ticker_map keys: {list(ticker_map.keys())}")
@@ -101,6 +146,8 @@ def multigraphs_to_timeseries_fun(multigraphs_dict: dict, ticker_map: dict,
 
     for date_key, multigraph in multigraphs_dict.items():
         print(f"\n[INFO] Processing graph: {date_key}")
+
+        start_time = time.time()
 
         tickers = ticker_map.get(date_key, [])
         if not tickers:
@@ -114,17 +161,17 @@ def multigraphs_to_timeseries_fun(multigraphs_dict: dict, ticker_map: dict,
                 visitor = ToSequenceVisitorOrdinalPartition() \
                     .next_node_strategy(StrategySelectNextNodeRandomWithRestart()) \
                     .next_value_strategy(StrategyNextValueInNodeOrdinalPartition()) \
-                    .ts_length(len(multigraph.graph))
+                    .ts_length(20)
             elif quantile:
                 visitor = ToSequenceVisitorQuantile() \
                     .next_node_strategy(StrategySelectNextNodeRandomWithRestart()) \
                     .next_value_strategy(StrategyNextValueInNodeQuantile()) \
-                    .ts_length(len(multigraph.graph))
+                    .ts_length(20)
             else:
                 visitor = ToSequenceVisitor() \
                     .next_node_strategy(StrategySelectNextNodeRandomWithRestart().change_graphs_every_x_steps(2)) \
                     .next_value_strategy(StrategyNextValueInNodeRoundRobin().skip_every_x_steps(1)) \
-                    .ts_length(len(multigraph.graph))
+                    .ts_length(20)
 
             sequence_result = multigraph.to_sequence(visitor)
             sequences = sequence_result.sequences
@@ -140,49 +187,61 @@ def multigraphs_to_timeseries_fun(multigraphs_dict: dict, ticker_map: dict,
 
         for ticker, sequence in zip(tickers, sequences):
             print(f"[DEBUG] Assigning sequence to ticker: {ticker}")
+            start_ticker_time = time.time()
+
             if ticker not in timeseries_dict:
                 timeseries_dict[ticker] = []
             timeseries_dict[ticker].append(sequence)
 
+        # End time tracking for this graph
+        elapsed_time = round(time.time() - start_time, 4)
+        runtime_per_multigraph[date_key] = elapsed_time
+    
+    # Save runtime per multigraph
+    log_dir = os.path.join("data", "05_synthetic_data", "runtime")
+    os.makedirs(log_dir, exist_ok=True)
+    timestamp_str = datetime.now().strftime("%Y%m%d_%H%M%S")
+    log_filename = f"per_multigraph_runtime_{timestamp_str}.json"
+    log_path = os.path.join(log_dir, log_filename)
+
+    with open(log_path, "w") as f:
+        json.dump(runtime_per_multigraph, f, indent=4)
+
     print(f"\n[INFO] Completed conversion. Total tickers: {len(timeseries_dict)}")
+    print(f"[INFO] Runtime per multigraph saved to: {log_path}")
+
     return timeseries_dict
+
 
 def multigraphs_to_timeseries(multigraphs_dict: dict, ticker_map: dict, 
                               ordinal_partition: bool = False, quantile: bool = False) -> dict:
-    # Start time tracking
     start_time = time.time()
     start_timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
-    timeseries_dict = multigraphs_to_timeseries_fun(multigraphs_dict, ticker_map, ordinal_partition,quantile)
+    timeseries_dict = multigraphs_to_timeseries_fun(multigraphs_dict, ticker_map, ordinal_partition, quantile)
 
-    # End time tracking
     end_time = time.time()
     end_timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     elapsed_minutes = (end_time - start_time) / 60
 
-    # Create a dictionary to store the runtime info
     runtime_log = {
-        #"window_size": window_size,
         "start_time": start_timestamp,
         "end_time": end_timestamp,
         "elapsed_minutes": round(elapsed_minutes, 4)
     }
 
-    # Set path and save JSON file
     log_dir = os.path.join("data", "05_synthetic_data", "runtime")
     os.makedirs(log_dir, exist_ok=True)
 
-     # Runtime log filename
     timestamp_str = datetime.now().strftime("%Y%m%d_%H%M%S")
-    #log_filename = f"multigraph_runtime_{strategy_name}_{window_size}_{timestamp_str}.json"
-    log_filename = f"ts_multigraph_runtime_natural_20_{timestamp_str}.json"
-    log_path = os.path.join(log_dir, log_filename)
+    log_path = os.path.join(log_dir, f"ts_multigraph_runtime_natural_20_{timestamp_str}.json")
+    ticker_log_path = os.path.join(log_dir, f"ts_ticker_runtime_natural_20_{timestamp_str}.json")
 
-    # Save JSON log
     with open(log_path, "w") as f:
         json.dump(runtime_log, f, indent=4)
 
-    print(f"Runtime log saved to: {log_path}")  # Optional, for checking during dev
+    print(f"[INFO] Runtime log saved to: {log_path}")
+    print(f"[INFO] Ticker-wise runtime saved to: {ticker_log_path}")
 
     return timeseries_dict
         

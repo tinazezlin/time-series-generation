@@ -345,6 +345,11 @@ timegan_data_features_filtered_whole_scaled_160:
   type: pandas.CSVDataset
   filepath: data/04_feature/timegan_data_features_filtered_whole_scaled_160.csv
 
+timegan_similarity_data_features_filtered_160:
+  type: pandas.CSVDataset
+  filepath: data/04_feature/timegan_similarity_data_features_filtered_160.csv
+
+
 cgan_data_features:
   type: pandas.CSVDataset
   filepath: data/04_feature/cgan_data_features.csv
@@ -420,6 +425,10 @@ ts2g2_multi_catboost_results_160:
 timegan_catboost_results_160:
   type: pickle.PickleDataset
   filepath: data/07_model_output/timegan_catboost_results_160.pkl
+
+timegan_similarity_ds_catboost_results_160:
+  type: pickle.PickleDataset
+  filepath: data/07_model_output/timegan_similarity_ds_catboost_results_160.pkl
 
 cgan_catboost_results_160:
   type: pickle.PickleDataset

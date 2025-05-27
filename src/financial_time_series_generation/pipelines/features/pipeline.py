@@ -137,6 +137,14 @@ def create_pipeline(**kwargs) -> Pipeline:
         outputs= "timegan_data_features_filtered_whole_scaled_160",
         name= "make_features_timegan_filtered_whole_scaled_160"
     )
+    
+    # 160 + downsampled_similarity
+    make_features_timegan_similarity_filtered_160 = node( 
+        func = make_features,
+        inputs=["downsampled_similarity_timegan_synthetic_data", "params:filter_tickers_160"],
+        outputs= "timegan_similarity_data_features_filtered_160",
+        name= "make_features_similarity_timegan_filtered_160"
+    )
 
     #255
     make_features_cgan = node( 
@@ -210,6 +218,7 @@ def create_pipeline(**kwargs) -> Pipeline:
                      make_features_timegan_filtered_160,
                      make_features_timegan_filtered_whole_160, 
                      make_features_timegan_filtered_whole_scaled_160,
+                     make_features_timegan_similarity_filtered_160,
                      make_features_cgan,
                      make_features_cgan_filtered_160,
                      make_features_sts,

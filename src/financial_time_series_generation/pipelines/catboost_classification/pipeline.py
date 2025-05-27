@@ -81,6 +81,13 @@ def create_pipeline(**kwargs) -> Pipeline:
                 outputs="timegan_catboost_results_downsampled_160",
                 name="timegan_downsampled_classification_node_160",
             )
+    
+    timegan_classification_similarity_ds_160 = node(
+            func=train_catboost,
+            inputs=["orig_data_features_filtered_160", "timegan_similarity_data_features_filtered_160" , "params:results_path_160", "params:no_save_real_results"],  # We dont save results for original data
+            outputs="timegan_similarity_ds_catboost_results_160",
+            name="timegan_classification_similarity_ds_160_node",
+        )
 
     timegan_classification_160 = node(
             func=train_catboost,
@@ -142,6 +149,7 @@ def create_pipeline(**kwargs) -> Pipeline:
                      ts2g2_multi_classification_160,
                      timegan_downsampled_classification_160, 
                      timegan_classification_160, 
+                     timegan_classification_similarity_ds_160,
                  #    timegan_classification_scaled_160,
                      cgan_classification_160,
                      sts_classification_160,

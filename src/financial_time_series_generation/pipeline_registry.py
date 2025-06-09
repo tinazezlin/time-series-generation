@@ -11,6 +11,8 @@ from financial_time_series_generation.pipelines.graphs_to_timeseries.pipeline im
 from financial_time_series_generation.pipelines.tSNE.pipeline import create_pipeline as tsne_pipeline
 from financial_time_series_generation.pipelines.graphs_saving.pipeline import create_pipeline as save_graphs_pipeline
 from financial_time_series_generation.pipelines.transformer_classification.pipeline import create_pipeline as transformer_pipeline
+from financial_time_series_generation.pipelines.reconstruction_analysis.pipeline import create_pipeline as reconstruction_analysis_pipeline
+
 
 
 from financial_time_series_generation.pipelines.dtw_analysis.pipeline import create_pipeline as dtw_pipeline
@@ -37,6 +39,7 @@ def register_pipelines() -> dict[str, Pipeline]:
         "catboost_classification": catboost_pipeline(),
         "make_features": features_pipeline(),
         "dtw_analysis": dtw_pipeline(),
-        "transformer_classification": transformer_pipeline()
+        "transformer_classification": transformer_pipeline(),
+        "reconstruction_analysis": reconstruction_analysis_pipeline()
     }
 

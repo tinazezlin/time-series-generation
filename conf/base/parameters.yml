@@ -115,3 +115,40 @@ save_real_results: True
 no_save_real_results: False
 results_path: "data/07_model_output/real_results.pkl"
 results_path_160: "data/07_model_output/real_results_160.pkl"
+
+worst_tickers:
+  - TATT.AT
+  - BRK-A
+  - BA.BA
+  - JPM.BA
+  - TRVV.BA
+  - BLK.MX
+  - C.BA
+  - MUV2N.MX
+  - MKL.MX
+  - JSWHL.NS
+  - GS.MX
+  - TPEIR.AT
+
+best_tickers:
+  - HVCW
+  - JIL.L
+  - EVE.AX
+  - KNKT
+  - NEWS
+  - QST.AX
+  - MT4.DE
+  - QUE.AX
+  - OML.L
+  - LCG.L
+  - KBC.AX
+  - 1217.HK
+  - GBL.V
+  - BEL.AX
+
+path_best: "data/08_reporting/best_ticker_plots"
+path_best_cp: "data/08_reporting/changepoint_plots_best"
+
+segment_worst_tickers:
+  - ["2015-02-02", "2025-02-03"]
+

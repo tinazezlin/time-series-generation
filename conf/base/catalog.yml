@@ -466,3 +466,78 @@ cgan_transformer_results:
 sts_transformer_results:
   type: pickle.PickleDataset
   filepath: data/07_model_output/sts_transformer_results.pkl
+
+# ================== RECONSTRUCTION TS2G2 ANALYSIS ============================
+evaluation_metrics_visibility_20:
+  type: pandas.CSVDataset
+  filepath: data/07_model_output/reconstruction_evaluation/evaluation_metrics_visibility_20.csv
+
+metrics_visibility_20_summary:
+  type: pandas.CSVDataset
+  filepath: data/07_model_output/reconstruction_evaluation/metrics_visibility_20_summary.csv
+
+metrics_visibility_20_worst_dtw:
+  type: pandas.CSVDataset
+  filepath: data/07_model_output/reconstruction_evaluation/metrics_visibility_20_worst_dtw.csv
+
+metrics_visibility_20_worst_mae:
+  type: pandas.CSVDataset
+  filepath: data/07_model_output/reconstruction_evaluation/metrics_visibility_20_worst_mae.csv
+
+metrics_visibility_20_worst_mse:
+  type: pandas.CSVDataset
+  filepath: data/07_model_output/reconstruction_evaluation/metrics_visibility_20_worst_mse.csv
+
+metrics_visibility_20_worst_corr:
+  type: pandas.CSVDataset
+  filepath: data/07_model_output/reconstruction_evaluation/metrics_visibility_20_worst_corr.csv
+
+metrics_visibility_20_best_dtw:
+  type: pandas.CSVDataset
+  filepath: data/07_model_output/reconstruction_evaluation/metrics_visibility_20_best_dtw.csv
+
+metrics_visibility_20_best_mae:
+  type: pandas.CSVDataset
+  filepath: data/07_model_output/reconstruction_evaluation/metrics_visibility_20_best_mae.csv
+
+metrics_visibility_20_best_mse:
+  type: pandas.CSVDataset
+  filepath: data/07_model_output/reconstruction_evaluation/metrics_visibility_20_best_mse.csv
+
+metrics_visibility_20_best_corr:
+  type: pandas.CSVDataset
+  filepath: data/07_model_output/reconstruction_evaluation/metrics_visibility_20_best_corr.csv
+
+# Changepoints
+
+changepoint_dates_visibility_20_worst:
+  type: json.JSONDataset
+  filepath: data/08_reporting/changepoints/changepoint_dates_visibility_20_worst.json
+  save_args:
+    indent: 2
+
+changepoint_dates_visibility_20_best:
+  type: json.JSONDataset
+  filepath: data/08_reporting/changepoints/changepoint_dates_visibility_20_best.json
+  save_args:
+    indent: 2
+
+changepoint_segment_analysis_visibility_20:
+  type: json.JSONDataset
+  filepath: data/08_reporting/changepoints/changepoint_segment_analysis_visibility_20.csv
+  save_args:
+    indent: 2
+
+changepoint_segment_analysis_visibility_20_best:
+  type: json.JSONDataset
+  filepath: data/08_reporting/changepoints/changepoint_segment_analysis_visibility_20_best.csv
+  save_args:
+    indent: 2
+
+price_scale_vs_synth_error_visibility_20:
+  type: pandas.CSVDataset
+  filepath: data/08_reporting/changepoints/price_scale_vs_synth_error_visibility_20.csv
+
+price_scale_vs_synth_error_visibility_20_best:
+  type: pandas.CSVDataset
+  filepath: data/08_reporting/changepoints/price_scale_vs_synth_error_visibility_20_best.csv

@@ -271,6 +271,11 @@ diffusionTS_orig_data_20_160:
   type: pickle.PickleDataset
   filepath: data/03_sliced_data/diffusionTS_orig_20_160.pkl
 
+# Random generation
+random_generated_dict_20:
+  type: pickle.PickleDataset
+  filepath: data/05_synthetic_data/random_generated_20.pkl
+
 # ============= Feature dataframes ===================================================
 
 orig_data_features:
@@ -378,6 +383,16 @@ diffusionTS_data_downsampled_similarity_features_160:
   type: pandas.CSVDataset
   filepath: data/04_feature/diffusionTS_data_downsampled_similarity_features_160.csv
 
+# Random generator
+random_data_features_filtered:
+  type: pandas.CSVDataset
+  filepath: data/04_feature/random_data_features_filtered.csv
+
+random_data_features_filtered_160:
+  type: pandas.CSVDataset
+  filepath: data/04_feature/random_data_features_filtered_160.csv
+
+
 # ====================== CLASSIFICATION RESULTS ==========================================
 
 # Output for CatBoost results - a dictionary
@@ -449,6 +464,15 @@ diffusionTS_catboost_results_downsampled_160:
 diffusionTS_catboost_results_downsampled_similarity_160:
   type: pickle.PickleDataset
   filepath: data/07_model_output/diffusionTS_catboost_results_downsampled_similarity_160.pkl
+
+# Random generator
+random_catboost_results:
+  type: pickle.PickleDataset
+  filepath: data/07_model_output/random_catboost_results.pkl
+
+random_catboost_results_160:
+  type: pickle.PickleDataset
+  filepath: data/07_model_output/random_catboost_results_160.pkl
 
 # Transformer
 ts2g2_transformer_results:
@@ -541,3 +565,9 @@ price_scale_vs_synth_error_visibility_20:
 price_scale_vs_synth_error_visibility_20_best:
   type: pandas.CSVDataset
   filepath: data/08_reporting/changepoints/price_scale_vs_synth_error_visibility_20_best.csv
+
+synthetic_vs_original_analysis_by_slices:
+  type: pandas.CSVDataset
+  filepath: data/08_reporting/analysis_worst_tickers_slices/synthetic_vs_original_analysis_visibility_20.csv
+  save_args:
+    index: False

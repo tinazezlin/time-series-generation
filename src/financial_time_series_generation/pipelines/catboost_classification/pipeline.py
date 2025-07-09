@@ -137,6 +137,21 @@ def create_pipeline(**kwargs) -> Pipeline:
             outputs="diffusionTS_catboost_results_downsampled_similarity_160",
             name="diffusionTS_downsampled_similarity_classification_node_160",
         )
+    
+    # Random generator
+    random_classification = node(
+            func=train_catboost,
+            inputs=["orig_data_features_filtered", "random_data_features_filtered" , "params:results_path", "params:no_save_real_results"],  
+            outputs="random_catboost_results",
+            name="random_classification_node",
+        )
+    
+    random_classification_160 = node(
+            func=train_catboost,
+            inputs=["orig_data_features_filtered_160", "random_data_features_filtered_160" , "params:results_path_160", "params:no_save_real_results"],  
+            outputs="random_catboost_results_160",
+            name="random_classification_node_160",
+        )
     return Pipeline([ts2g2_classification, 
                      ts2g2_horizontal_classification, 
                      ts2g2_multi_classification,
@@ -155,5 +170,7 @@ def create_pipeline(**kwargs) -> Pipeline:
                      sts_classification_160,
                      diffusionTS_classification_160,
                      diffusionTS_downsampled_classification_160,
-                     diffusionTS_downsampled_similarity_classification_160
+                     diffusionTS_downsampled_similarity_classification_160,
+                     random_classification,
+                     random_classification_160
     ])

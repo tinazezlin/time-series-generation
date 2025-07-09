@@ -36,6 +36,8 @@ ts2g2_ordinal_synthetic_data_path_60: data/05_synthetic_data/ts2g2_ordinal_synth
 ts2g2_ordinal_tsne_save_path_60: data/08_reporting/ts2g2_ordinal_tsne_plot_60.png
 ts2g2_multi_synthetic_data_path: data/05_synthetic_data/from_multigraphs/ts2g2_visibility_multigraphs_synthetic_data_20.pkl
 ts2g2_multi_tsne_save_path_20: data/08_reporting/ts2g2_multi_tsne_plot_20.png
+random_synthetic_data_path: data/05_synthetic_data/random_generated_20.pkl
+random_tsne_save_path_20: data/08_reporting/random_tsne_plot_20.png
 ordinal_part: True
 ordinal_no: False
 quantile: True

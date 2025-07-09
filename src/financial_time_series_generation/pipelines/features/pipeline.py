@@ -200,6 +200,24 @@ def create_pipeline(**kwargs) -> Pipeline:
         outputs= "diffusionTS_data_downsampled_similarity_features_160",
         name= "make_features_diffusionTS_downsampled_similarity_160"
     )
+    
+    
+    # 255
+    make_features_random_filtered = node( 
+        func = make_features,
+        inputs=["random_generated_dict_20",  "params:filter_tickers_250"],
+        outputs= "random_data_features_filtered",
+        name= "make_features_random_filtered"
+    )
+
+    # 160
+    make_features_random_filtered_160 = node( 
+        func = make_features,
+        inputs=["random_generated_dict_20", "params:filter_tickers_160"],
+        outputs= "random_data_features_filtered_160",
+        name= "make_features_random_filtered_160"
+    )
+    
     return Pipeline([make_features_orig,
                      make_features_orig_filtered,
                      make_features_orig_filtered_160,
@@ -225,5 +243,7 @@ def create_pipeline(**kwargs) -> Pipeline:
                      make_features_sts_filtered_160,
                      make_features_diffusionTS_160,
                      make_features_diffusionTS_downsampled_160,
-                     make_features_diffusionTS_downsampled_similarity_160
+                     make_features_diffusionTS_downsampled_similarity_160,
+                     make_features_random_filtered,
+                     make_features_random_filtered_160
     ])

@@ -1,5 +1,5 @@
 from kedro.pipeline import Pipeline, node, pipeline
-from .nodes import evaluate_reconstruction_metrics, analyze_reconstruction_metrics, plot_worst_tickers, plot_all_worst_tickers_combined, detect_changepoints_node, plot_changepoints, analyze_changepoint_segments, analyze_price_scale_vs_synthetic_error
+from .nodes import evaluate_reconstruction_metrics, analyze_reconstruction_metrics, plot_worst_tickers, plot_all_worst_tickers_combined, detect_changepoints_node, plot_changepoints, analyze_changepoint_segments, analyze_price_scale_vs_synthetic_error, analyze_by_slices
 
 def create_pipeline(**kwargs) -> Pipeline:
 
@@ -114,6 +114,13 @@ def create_pipeline(**kwargs) -> Pipeline:
             outputs="price_scale_vs_synth_error_visibility_20_best",
             name="analyze_price_scale_vs_synthetic_error_visibility_20_best_node"
         )
+    
+    analyse_by_slices_visibility_20 = node(
+            func=analyze_by_slices,
+            inputs=["sliced_data_20", "ts2g2_synthetic_data_20", "params:worst_tickers"],
+            outputs="synthetic_vs_original_analysis_by_slices",
+            name="analyse_by_slices_visibility_20_node"
+        )
 
 
     return Pipeline([evaluate_ts2g2_visibility_20,
@@ -129,7 +136,8 @@ def create_pipeline(**kwargs) -> Pipeline:
                      analyse_changepoints_segments_visibility_20,
                      analyse_changepoints_segments_visibility_20_best,
                      analyze_price_scale_vs_synthetic_error_visibility_20,
-                     analyze_price_scale_vs_synthetic_error_visibility_20_best
+                     analyze_price_scale_vs_synthetic_error_visibility_20_best,
+                     analyse_by_slices_visibility_20
         ])
     
     

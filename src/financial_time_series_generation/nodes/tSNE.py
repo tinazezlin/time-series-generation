@@ -10,6 +10,50 @@ import numpy as np
 # For new timegan approach
 #from metrics.viualisation_matrics import visualisation
 
+from sklearn.manifold import TSNE
+import matplotlib.pyplot as plt
+
+def plot_tsne_scatter(X_real, X_synth, save_path, perplexity=10):
+    """
+    Custom t-SNE scatter plot with transparency-based blending.
+    """
+    # Flatten time series for t-SNE
+    X_real_flat = X_real.reshape(X_real.shape[0], -1)
+    X_synth_flat = X_synth.reshape(X_synth.shape[0], -1)
+
+    X = np.concatenate([X_real_flat, X_synth_flat])
+    labels = np.array(["real"] * len(X_real_flat) + ["synth"] * len(X_synth_flat))
+
+    tsne = TSNE(n_components=2, perplexity=perplexity, random_state=42)
+    X_embedded = tsne.fit_transform(X)
+
+    # Scatter
+    plt.figure(figsize=(6, 5))
+    plt.scatter(
+        X_embedded[labels == "real", 0],
+        X_embedded[labels == "real", 1],
+        color="blue",
+        alpha=0.4,
+        label="Real",
+        s=10
+    )
+    plt.scatter(
+        X_embedded[labels == "synth", 0],
+        X_embedded[labels == "synth", 1],
+        color="yellow",
+        alpha=0.2,
+        label="Synth",
+        s=10
+    )
+
+    plt.legend()
+    plt.title("t-SNE: Real vs. Synth")
+    plt.axis("off")
+    plt.tight_layout()
+    plt.savefig(save_path, dpi=300, bbox_inches="tight")
+    plt.close()
+    
+
 def generate_tsne_plot(sliced_data: pd.DataFrame, synthetic_data_path: str, save_path: str = "data/08_reporting/tsne_plot.png") -> None:
     """
     Generate a t-SNE plot comparing original and synthetic time series.
@@ -72,19 +116,20 @@ def generate_tsne_plot(sliced_data: pd.DataFrame, synthetic_data_path: str, save
         raise ValueError(f"Shape mismatch: original {windows.shape}, synthetic {synthetic_data_original_scale.shape}")
 
     # Generate t-SNE plot
-    palette = {"hist": "blue", "gen": "yellow"}
-    tsgm.utils.visualize_tsne_unlabeled(
-        X_gen=synthetic_data_original_scale,
-        X=windows,
-        perplexity=10,
-        markersize=10,
-        alpha=0.3,
-        palette=palette
-    )
+    palette = {"real": "blue", "synth": "yellow"}
+   # tsgm.utils.visualize_tsne_unlabeled(
+   #     X_gen=synthetic_data_original_scale,
+   #     X=windows,
+   #     perplexity=10,
+   #     markersize=10,
+   #     alpha=0.4,
+   #     palette=palette
+   # )
+    plot_tsne_scatter(windows, synthetic_data_original_scale, save_path)
 
     # Save the plot
-    plt.savefig(save_path)
-    plt.close()
+#    plt.savefig(save_path)
+ #   plt.close()
 
 
 import numpy as np
@@ -184,5 +229,6 @@ def generate_tsne_plot_diffusionTS(
     plt.tight_layout()
     plt.savefig(save_path)
     plt.close()
+
 
 

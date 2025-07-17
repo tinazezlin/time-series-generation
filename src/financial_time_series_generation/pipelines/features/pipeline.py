@@ -1,5 +1,5 @@
 from kedro.pipeline import Pipeline, node, pipeline
-from .nodes import make_features
+from .nodes import make_features, make_features_60
 
 def create_pipeline(**kwargs) -> Pipeline:
     # Only for 255 tickers
@@ -61,7 +61,7 @@ def create_pipeline(**kwargs) -> Pipeline:
         name= "make_features_ts2g2_horizontal_20_filtered"
     )
 
-    # 255
+    # 160
     make_features_ts2g2_horizontal_20_filtered_160 = node( 
         func = make_features,
         inputs=["ts2g2_horizontal_synthetic_data_20", "params:filter_tickers_160"],
@@ -201,6 +201,13 @@ def create_pipeline(**kwargs) -> Pipeline:
         name= "make_features_diffusionTS_downsampled_similarity_160"
     )
     
+    # RANDOM
+    make_features_random_20 = node( 
+        func = make_features,
+        inputs=["random_generated_dict_20"],
+        outputs= "random_data_features_20",
+        name= "make_features_random_20"
+    )
     
     # 255
     make_features_random_filtered = node( 
@@ -216,6 +223,104 @@ def create_pipeline(**kwargs) -> Pipeline:
         inputs=["random_generated_dict_20", "params:filter_tickers_160"],
         outputs= "random_data_features_filtered_160",
         name= "make_features_random_filtered_160"
+    )
+    
+    # whole
+        
+    make_features_random_60 = node( 
+        func = make_features_60,
+        inputs=["random_generated_dict_60"],
+        outputs= "random_data_features_60",
+        name= "make_features_random_60"
+    )
+
+    # 255
+    make_features_random_filtered_60 = node( 
+        func = make_features_60,
+        inputs=["random_generated_dict_60",  "params:filter_tickers_250"],
+        outputs= "random_data_features_filtered_60",
+        name= "make_features_random_filtered_60"
+    )
+
+    # 160
+    make_features_random_filtered_160_60 = node( 
+        func = make_features_60,
+        inputs=["random_generated_dict_60", "params:filter_tickers_160"],
+        outputs= "random_data_features_filtered_160_60",
+        name= "make_features_random_filtered_160_60"
+    )
+    
+    
+    # =========== WINDOW SIZE 60 ==================================================
+    
+    make_features_orig_60 = node( 
+        func = make_features_60,
+        inputs=["sliced_data_dict_60"],
+        outputs= "orig_data_features_60",
+        name= "make_features_orig_60"
+    )
+    
+    # 255
+    make_features_orig_filtered_60 = node( 
+        func = make_features_60,
+        inputs=["sliced_data_dict_60", "params:filter_tickers_250" ],
+        outputs= "orig_data_features_filtered_60",
+        name= "make_features_orig_60_filtered"
+    )
+
+    # 160
+    make_features_orig_filtered_160_60 = node( 
+        func = make_features_60,
+        inputs=["sliced_data_dict_60", "params:filter_tickers_160" ],
+        outputs= "orig_data_features_filtered_160_60",
+        name= "make_features_orig_60_filtered_160"
+    )
+    
+    # whole
+    make_features_ts2g2_60 = node( 
+        func = make_features_60,
+        inputs=["ts2g2_synthetic_data_60"],
+        outputs= "ts2g2_data_features_60",
+        name= "make_features_ts2g2_60"
+    )
+    
+    # 255
+    make_features_ts2g2_60_filtered = node( 
+        func = make_features_60,
+        inputs=["ts2g2_synthetic_data_60", "params:filter_tickers_250"],
+        outputs= "ts2g2_data_features_filtered_60",
+        name= "make_features_ts2g2_60_filtered"
+    )
+    # 160
+    make_features_ts2g2_60_filtered_160 = node( 
+        func = make_features_60,
+        inputs=["ts2g2_synthetic_data_60", "params:filter_tickers_160"],
+        outputs= "ts2g2_data_features_filtered_160_60",
+        name= "make_features_ts2g2_60_filtered_160"
+    )
+    
+    # whole
+    make_features_ts2g2_horizontal_60 = node( 
+        func = make_features_60,
+        inputs=["ts2g2_horizontal_synthetic_data_60"],
+        outputs= "ts2g2_horizontal_data_features_60",
+        name= "make_features_ts2g2_horizontal_60"
+    )
+    
+    # 255
+    make_features_ts2g2_horizontal_60_filtered = node( 
+        func = make_features_60,
+        inputs=["ts2g2_horizontal_synthetic_data_60", "params:filter_tickers_250"],
+        outputs= "ts2g2_horizontal_data_features_filtered_60",
+        name= "make_features_ts2g2_horizontal_60_filtered"
+    )
+
+    # 160
+    make_features_ts2g2_horizontal_60_filtered_160 = node( 
+        func = make_features_60,
+        inputs=["ts2g2_horizontal_synthetic_data_60", "params:filter_tickers_160"],
+        outputs= "ts2g2_horizontal_data_features_filtered_160_60",
+        name= "make_features_ts2g2_horizontal_60_filtered_160"
     )
     
     return Pipeline([make_features_orig,
@@ -244,6 +349,19 @@ def create_pipeline(**kwargs) -> Pipeline:
                      make_features_diffusionTS_160,
                      make_features_diffusionTS_downsampled_160,
                      make_features_diffusionTS_downsampled_similarity_160,
+                     make_features_random_20,
                      make_features_random_filtered,
-                     make_features_random_filtered_160
+                     make_features_random_filtered_160,
+                     make_features_random_60,
+                     make_features_random_filtered_60,
+                     make_features_random_filtered_160_60,
+                     make_features_orig_60,
+                     make_features_orig_filtered_60,
+                     make_features_orig_filtered_160_60,
+                     make_features_ts2g2_60,
+                     make_features_ts2g2_60_filtered,
+                     make_features_ts2g2_60_filtered_160,
+                     make_features_ts2g2_horizontal_60,
+                     make_features_ts2g2_horizontal_60_filtered,
+                     make_features_ts2g2_horizontal_60_filtered_160
     ])

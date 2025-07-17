@@ -276,6 +276,10 @@ random_generated_dict_20:
   type: pickle.PickleDataset
   filepath: data/05_synthetic_data/random_generated_20.pkl
 
+random_generated_dict_60:
+  type: pickle.PickleDataset
+  filepath: data/05_synthetic_data/random_generated_60.pkl
+
 # ============= Feature dataframes ===================================================
 
 orig_data_features:
@@ -304,7 +308,7 @@ ts2g2_data_features_filtered_160:
 
 ts2g2_horizontal_data_features:
   type: pandas.CSVDataset
-  filepath: data/04_feature/ts2g2_data_features_filtered.csv
+  filepath: data/04_feature/ts2g2_horizontal_data_features.csv
 
 ts2g2_horizontal_data_features_filtered:
   type: pandas.CSVDataset
@@ -384,6 +388,10 @@ diffusionTS_data_downsampled_similarity_features_160:
   filepath: data/04_feature/diffusionTS_data_downsampled_similarity_features_160.csv
 
 # Random generator
+random_data_features_20:
+  type: pandas.CSVDataset
+  filepath: data/04_feature/random_data_features_20.csv
+
 random_data_features_filtered:
   type: pandas.CSVDataset
   filepath: data/04_feature/random_data_features_filtered.csv
@@ -392,6 +400,57 @@ random_data_features_filtered_160:
   type: pandas.CSVDataset
   filepath: data/04_feature/random_data_features_filtered_160.csv
 
+random_data_features_60:
+  type: pandas.CSVDataset
+  filepath: data/04_feature/random_data_features_60.csv
+
+random_data_features_filtered_60:
+  type: pandas.CSVDataset
+  filepath: data/04_feature/random_data_features_filtered_60.csv
+
+random_data_features_filtered_160_60:
+  type: pandas.CSVDataset
+  filepath: data/04_feature/random_data_features_filtered_160_60.csv
+
+# WINDOW SIZE 60
+
+orig_data_features_60:
+  type: pandas.CSVDataset
+  filepath: data/04_feature/orig_data_features_60.csv
+
+orig_data_features_filtered_60:
+  type: pandas.CSVDataset
+  filepath: data/04_feature/orig_data_features_filtered_60.csv
+
+orig_data_features_filtered_160_60:
+  type: pandas.CSVDataset
+  filepath: data/04_feature/orig_data_features_filtered_160_60.csv
+
+ts2g2_data_features_60:
+  type: pandas.CSVDataset
+  filepath: data/04_feature/ts2g2_data_features_60.csv
+
+ts2g2_data_features_filtered_60:
+  type: pandas.CSVDataset
+  filepath: data/04_feature/ts2g2_data_features_filtered_60.csv
+
+ts2g2_data_features_filtered_160_60:
+  type: pandas.CSVDataset
+  filepath: data/04_feature/ts2g2_data_features_filtered_160_60.csv
+
+ts2g2_horizontal_data_features_60:
+  type: pandas.CSVDataset
+  filepath: data/04_feature/ts2g2_horizontal_data_features_60.csv
+
+ts2g2_horizontal_data_features_filtered_60:
+  type: pandas.CSVDataset
+  filepath: data/04_feature/ts2g2_horizontal_data_features_filtered_60.csv
+
+ts2g2_horizontal_data_features_filtered_160_60:
+  type: pandas.CSVDataset
+  filepath: data/04_feature/ts2g2_horizontal_data_features_filtered_160_60.csv
+
+  
 
 # ====================== CLASSIFICATION RESULTS ==========================================
 
@@ -474,6 +533,18 @@ random_catboost_results_160:
   type: pickle.PickleDataset
   filepath: data/07_model_output/random_catboost_results_160.pkl
 
+random_catboost_results_60_whole:
+  type: pickle.PickleDataset
+  filepath: data/07_model_output/random_catboost_results_60_whole.pkl
+
+random_catboost_results_60:
+  type: pickle.PickleDataset
+  filepath: data/07_model_output/random_catboost_results_60.pkl
+
+random_catboost_results_160_60:
+  type: pickle.PickleDataset
+  filepath: data/07_model_output/random_catboost_results_160_60.pkl
+
 # Transformer
 ts2g2_transformer_results:
   type: pickle.PickleDataset
@@ -490,6 +561,45 @@ cgan_transformer_results:
 sts_transformer_results:
   type: pickle.PickleDataset
   filepath: data/07_model_output/sts_transformer_results.pkl
+
+# WINDOW SIZE 60
+
+ts2g2_catboost_results_60_whole:
+  type: pickle.PickleDataset
+  filepath: data/07_model_output/ts2g2_catboost_results_60_whole.pkl
+
+ts2g2_catboost_results_60:
+  type: pickle.PickleDataset
+  filepath: data/07_model_output/ts2g2_catboost_results_60.pkl
+
+ts2g2_horizontal_catboost_results_60:
+  type: pickle.PickleDataset
+  filepath: data/07_model_output/ts2g2_horizontal_catboost_results_60.pkl
+
+ts2g2_horizontal_catboost_results_60_whole:
+  type: pickle.PickleDataset
+  filepath: data/07_model_output/ts2g2_horizontal_catboost_results_60_whole.pkl
+
+ts2g2_catboost_results_160_60:
+  type: pickle.PickleDataset
+  filepath: data/07_model_output/ts2g2_catboost_results_160_60.pkl
+
+ts2g2_horizontal_catboost_results_160_60:
+  type: pickle.PickleDataset
+  filepath: data/07_model_output/ts2g2_horizontal_catboost_results_160_60.pkl
+
+# WINDOW SIZE 20 WHOLE
+random_catboost_results_20_whole:
+  type: pickle.PickleDataset
+  filepath: data/07_model_output/random_catboost_results_20_whole.pkl
+
+ts2g2_catboost_results_20_whole:
+  type: pickle.PickleDataset
+  filepath: data/07_model_output/ts2g2_catboost_results_20_whole.pkl
+
+ts2g2_horizontal_catboost_results_20_whole:
+  type: pickle.PickleDataset
+  filepath: data/07_model_output/ts2g2_horizontal_catboost_results_20_whole.pkl
 
 # ================== RECONSTRUCTION TS2G2 ANALYSIS ============================
 evaluation_metrics_visibility_20:

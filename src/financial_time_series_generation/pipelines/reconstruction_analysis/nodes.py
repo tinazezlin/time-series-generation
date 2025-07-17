@@ -11,6 +11,8 @@ import os
 from financial_time_series_generation.nodes.ts2g2 import plot_original_vs_synthetic
 import re
 import ruptures as rpt
+from sklearn.linear_model import LinearRegression
+
 #from financial_time_series_generation.nodes.TimeGAN_tsgm import safe_eval
 
 def safe_eval(x):
@@ -568,5 +570,118 @@ def analyze_price_scale_vs_synthetic_error(
 
         except Exception as e:
             print(f"[ERROR] Failed processing {ticker}: {e}")
+
+    return pd.DataFrame(results)
+
+
+def safe_literal_eval_2(s):
+    """
+    Safely evaluate a string representation of a list, replacing 'nan' with None first.
+    """
+    if isinstance(s, str):
+        s_clean = re.sub(r'\bnan\b', 'None', s, flags=re.IGNORECASE)
+        return ast.literal_eval(s_clean)
+    return s  # Already a list or None
+
+
+def analyze_by_slices(
+    sliced_data_20: pd.DataFrame,
+    synthetic_data: dict,
+    worst_tickers: list
+) -> pd.DataFrame:
+    """
+    Compare original vs synthetic slices and compute similarity metrics.
+
+    Args:
+        sliced_data_20: DataFrame with each cell being a list of 20 float values per ticker.
+        synthetic_data: Dictionary with tickers as keys, and list of slices as values.
+        worst_tickers: List of tickers to compare.
+
+    Returns:
+        DataFrame with similarity metrics and original slice characteristics per ticker and slice.
+    """
+    results = []
+
+    for idx, row in sliced_data_20.iterrows():
+        date = row.get("Date")
+        date_sequence = row.get("Date_Sequence")
+
+        for ticker in worst_tickers:
+            # Load original slice from DataFrame
+            orig_slice = safe_literal_eval_2(row.get(ticker, None))
+
+            # Get synthetic slice
+            synth_list = synthetic_data.get(ticker)
+            if synth_list is None or idx >= len(synth_list):
+                continue
+
+            synth_slice = synth_list[idx]
+
+            # If it's nested like [[...]], flatten it
+            if isinstance(synth_slice, list) and len(synth_slice) == 1 and isinstance(synth_slice[0], list):
+                synth_slice = synth_slice[0]
+
+            # Apply literal_eval if needed
+            synth_slice = safe_literal_eval_2(synth_slice)
+
+            if orig_slice is None or synth_slice is None:
+                continue
+
+            try:
+                orig_array = np.array(orig_slice, dtype=float)
+                synth_array = np.array(synth_slice, dtype=float)
+            except Exception:
+                continue  # Skip malformed data
+
+            # Skip slices that are malformed or contain NaNs
+            if len(orig_array) != 20 or len(synth_array) != 20:
+                continue
+            if np.isnan(orig_array).any() or np.isnan(synth_array).any():
+                continue
+
+            # Compute similarity metrics
+            mae = mean_absolute_error(orig_array, synth_array)
+            mse = mean_squared_error(orig_array, synth_array)
+            dtw_distance = dtw(orig_array, synth_array)
+
+            # Compute correlation safely
+            try:
+                correlation = np.corrcoef(orig_array, synth_array)[0, 1]
+            except Exception:
+                correlation = np.nan
+
+            # Fit linear regression to extract trend
+            x = np.arange(len(orig_array)).reshape(-1, 1)
+            orig_model = LinearRegression().fit(x, orig_array)
+            synth_model = LinearRegression().fit(x, synth_array)
+
+            orig_slope = orig_model.coef_[0]
+            synth_slope = synth_model.coef_[0]
+            trend_match = np.sign(orig_slope) == np.sign(synth_slope)
+
+            # Additional characteristics of the original slice
+            orig_variance = np.var(orig_array)
+            orig_range = np.max(orig_array) - np.min(orig_array)
+            orig_autocorr = pd.Series(orig_array).autocorr(lag=1)
+            orig_skewness = pd.Series(orig_array).skew()
+            orig_kurtosis = pd.Series(orig_array).kurtosis()
+            diff_var = np.var(np.diff(orig_array))
+
+            results.append({
+                "index": idx,
+                "date": date,
+                "ticker": ticker,
+                "mae": mae,
+                "mse": mse,
+                "dtw": dtw_distance,
+                "correlation": correlation,
+                "trend_match": trend_match,
+                "orig_variance": orig_variance,
+                "orig_range": orig_range,
+                "orig_autocorr": orig_autocorr,
+                "orig_skewness": orig_skewness,
+                "orig_kurtosis": orig_kurtosis,
+                "diff_var": diff_var,
+            })
 
     return pd.DataFrame(results)

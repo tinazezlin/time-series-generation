@@ -12,6 +12,8 @@ from financial_time_series_generation.pipelines.tSNE.pipeline import create_pipe
 from financial_time_series_generation.pipelines.graphs_saving.pipeline import create_pipeline as save_graphs_pipeline
 from financial_time_series_generation.pipelines.transformer_classification.pipeline import create_pipeline as transformer_pipeline
 from financial_time_series_generation.pipelines.reconstruction_analysis.pipeline import create_pipeline as reconstruction_analysis_pipeline
+from financial_time_series_generation.pipelines.random_generator.pipeline import create_pipeline as random_generator_pipeline
+
 
 
 
@@ -40,6 +42,7 @@ def register_pipelines() -> dict[str, Pipeline]:
         "make_features": features_pipeline(),
         "dtw_analysis": dtw_pipeline(),
         "transformer_classification": transformer_pipeline(),
-        "reconstruction_analysis": reconstruction_analysis_pipeline()
+        "reconstruction_analysis": reconstruction_analysis_pipeline(),
+        "random_generator": random_generator_pipeline()
     }
 

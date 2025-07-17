@@ -152,6 +152,98 @@ def create_pipeline(**kwargs) -> Pipeline:
             outputs="random_catboost_results_160",
             name="random_classification_node_160",
         )
+    
+    random_classification_60 = node(
+            func=train_catboost,
+            inputs=["orig_data_features_filtered_60", "random_data_features_filtered_60" , "params:results_path_60", "params:no_save_real_results"],  
+            outputs="random_catboost_results_60",
+            name="random_classification_node_60",
+        )
+    
+    random_classification_160_60 = node(
+            func=train_catboost,
+            inputs=["orig_data_features_filtered_160_60", "random_data_features_filtered_160_60" , "params:results_path_160_60", "params:no_save_real_results"],  
+            outputs="random_catboost_results_160_60",
+            name="random_classification_node_160_60",
+        )
+    
+    # WINDOW SIZE 20
+    
+    # Whole dataset
+    random_classification_20_whole = node(
+            func=train_catboost,
+            inputs=["orig_data_features", "random_data_features_20" , "params:results_path_whole_20", "params:no_save_real_results"],  
+            outputs="random_catboost_results_20_whole",
+            name="random_classification_node_20_whole",
+        )
+        
+    ts2g2_classification_20_whole = node(
+                func=train_catboost,
+                inputs=["orig_data_features", "ts2g2_data_features" , "params:results_path_whole_20", "params:no_save_real_results"],  # We save also results for original data
+                outputs="ts2g2_catboost_results_20_whole",
+                name="ts2g2_classification_20_whole_node",
+            )
+    
+    ts2g2_horizontal_classification_20_whole = node(
+                func=train_catboost,
+                inputs=["orig_data_features", "ts2g2_horizontal_data_features" ,"params:results_path_whole_20", "params:save_real_results"], 
+                outputs="ts2g2_horizontal_catboost_results_20_whole",
+                name="ts2g2_horizontal_classification_20_whole_node",
+            )
+    
+    # WINDOW SIZE 60
+    
+    # Whole dataset
+    random_classification_60_whole = node(
+            func=train_catboost,
+            inputs=["orig_data_features_60", "random_data_features_60" , "params:results_path_whole_60", "params:no_save_real_results"],  
+            outputs="random_catboost_results_60_whole",
+            name="random_classification_node_60_whole",
+        )
+        
+    ts2g2_classification_60_whole = node(
+                func=train_catboost,
+                inputs=["orig_data_features_60", "ts2g2_data_features_60" , "params:results_path_whole_60", "params:no_save_real_results"],  # We save also results for original data
+                outputs="ts2g2_catboost_results_60_whole",
+                name="ts2g2_classification_60_whole_node",
+            )
+    
+    ts2g2_horizontal_classification_60_whole = node(
+                func=train_catboost,
+                inputs=["orig_data_features_60", "ts2g2_horizontal_data_features_60" ,"params:results_path_whole_60", "params:save_real_results"], 
+                outputs="ts2g2_horizontal_catboost_results_60_whole",
+                name="ts2g2_horizontal_classification_60_whole_node",
+            )
+    
+    # Filtered
+    ts2g2_classification_60 = node(
+                func=train_catboost,
+                inputs=["orig_data_features_filtered_60", "ts2g2_data_features_filtered_60" , "params:results_path_60", "params:no_save_real_results"],  # We save also results for original data
+                outputs="ts2g2_catboost_results_60",
+                name="ts2g2_classification_60_node",
+            )
+    
+    ts2g2_horizontal_classification_60 = node(
+                func=train_catboost,
+                inputs=["orig_data_features_filtered_60", "ts2g2_horizontal_data_features_filtered_60" ,"params:results_path_60", "params:save_real_results"], 
+                outputs="ts2g2_horizontal_catboost_results_60",
+                name="ts2g2_horizontal_classification_60_node",
+            )
+    
+    ts2g2_classification_160_60 = node(
+                func=train_catboost,
+                inputs=["orig_data_features_filtered_160_60", "ts2g2_data_features_filtered_160_60" , "params:results_path_160_60", "params:no_save_real_results"],  # We save also results for original data
+                outputs="ts2g2_catboost_results_160_60",
+                name="ts2g2_classification_node_160_60",
+            )
+    
+    ts2g2_horizontal_classification_160_60 = node(
+                func=train_catboost,
+                inputs=["orig_data_features_filtered_160_60", "ts2g2_horizontal_data_features_filtered_160_60" , "params:results_path_160_60", "params:save_real_results"],  # We save also results for original data
+                outputs="ts2g2_horizontal_catboost_results_160_60",
+                name="ts2g2_horizontal_classification_node_160_60",
+            )
+    
     return Pipeline([ts2g2_classification, 
                      ts2g2_horizontal_classification, 
                      ts2g2_multi_classification,
@@ -172,5 +264,17 @@ def create_pipeline(**kwargs) -> Pipeline:
                      diffusionTS_downsampled_classification_160,
                      diffusionTS_downsampled_similarity_classification_160,
                      random_classification,
-                     random_classification_160
+                     random_classification_160,
+                     random_classification_60,
+                     random_classification_160_60,
+                     ts2g2_classification_60,
+                     ts2g2_horizontal_classification_60,
+                     ts2g2_classification_160_60,
+                     ts2g2_horizontal_classification_160_60,
+                     random_classification_60_whole,
+                     ts2g2_classification_60_whole,
+                     ts2g2_horizontal_classification_60_whole,
+                     random_classification_20_whole,
+                     ts2g2_classification_20_whole,
+                     ts2g2_horizontal_classification_20_whole
     ])

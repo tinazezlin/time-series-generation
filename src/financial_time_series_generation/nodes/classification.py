@@ -174,6 +174,72 @@ def make_features(data: dict, filter_tickers: int = None) -> pd.DataFrame:
     return pd.concat(all_features, ignore_index=True)
 
 
+def make_features_60(data: dict, filter_tickers: int = None) -> pd.DataFrame:
+    """
+    Generate features for time series data. This is designed to be used as a Kedro node.
+    
+    Args:
+        data: A dictionary where keys are stock tickers and values are lists of windows of time series prices.
+        filter: If True, only tickers from the saved file are used.
+    
+    Returns:
+        A DataFrame containing all the features generated for each stock.
+    """
+
+    # Load tickers from the saved file if filtering is enabled
+
+    if filter_tickers:
+        if filter_tickers == 250:
+            tickers_file = "data/05_synthetic_data/tickers.txt"  # Change to tickers.json if needed
+        else:
+            tickers_file = "data/05_synthetic_data/tickers_160.txt"  # Change to tickers.json if needed
+        saved_tickers = load_tickers(tickers_file)
+        # Filter sliced data to only include saved tickers
+        data = {ticker: stock_data for ticker, stock_data in data.items() if ticker in saved_tickers}
+
+
+    # Prepare the data (convert the dictionary into a list of windows)
+    prepared_data = prepare_data(data)
+
+    all_features = []
+    for ticker, stock_data in prepared_data.items():  # Loop over tickers
+        for window in stock_data:
+            if len(window) < 60:
+                continue  # Skip incomplete windows
+            # Create a DataFrame from each window (20 time steps per window)
+            df = pd.DataFrame([window], columns=[f'Value_{i+1}' for i in range(len(window))])
+            
+            # Feature engineering
+            df['Target'] = (df['Value_60'] > df['Value_59']).astype(int)
+            df['Linear_trend'] = df.apply(linear_trend, axis=1)
+
+            # Polynomial trend features
+            degree = 2
+            trend_features = df.iloc[:, :59].apply(lambda row: polynomial_trend(row.values, degree), axis=1)
+            for i in range(degree + 1):
+                df[f'PolyTrend_Coeff_{i}'] = trend_features.apply(lambda coeffs: coeffs[i])
+
+            # Additional technical features
+            df['RSI'] = df.iloc[:, :59].apply(rsi, axis=1)
+            
+            df['Avg_change'] = df.iloc[:, :59].apply(average_change, axis=1)
+            df['Peaks'] = df.iloc[:, :59].apply(lambda row: len(find_peaks(row.values)[0]), axis=1)
+            df['Troughs'] = df.iloc[:, :59].apply(lambda row: len(find_peaks(-row.values)[0]), axis=1)
+            df['Peak_to_Peak_Distance'] = df.iloc[:, :59].apply(peak_to_peak_distance, axis=1)
+            df['Slope_Last_5'] = df.iloc[:, :59].apply(lambda row: slope_last_n(row.values, n=5), axis=1)
+
+            df['Mean'] = df.iloc[:, :59].mean(axis=1)
+            df['Variance'] =df.iloc[:, :59].var(axis = 1)
+
+            # Assign the ticker to the 'Stock_Ticker' column
+            #df['Stock_Ticker'] = ticker
+
+            all_features.append(df)
+    
+    # Combine all features into a single DataFrame
+    return pd.concat(all_features, ignore_index=True)
+
+
 # =================================== TRAIN / VAL / TEST SPLIT ============================================================
 
 from sklearn.model_selection import train_test_split
@@ -331,14 +397,18 @@ def train_catboost(real_df, synthetic_df, results_path, real_results_saved=False
     
     # Ensure directory exists
     os.makedirs(os.path.dirname(results_path), exist_ok=True)
+    
+    X_train, X_val, X_test, Y_train, Y_val, Y_test, X_train_synt, Y_train_synt,  X_synt_val, Y_synt_val, X_train_combined, Y_train_combined,X_val_combined, Y_val_combined = split_datasets(real_df, synthetic_df)
+
 
     # Check if real results exist before trying to load
     if real_results_saved and os.path.exists(results_path):
+        print('Real results saved')
         with open(results_path, 'rb') as f:
             real_results = pickle.load(f)
     else:
         # Train on real data
-        X_train, X_val, X_test, Y_train, Y_val, Y_test, X_train_synt, Y_train_synt,  X_synt_val, Y_synt_val, X_train_combined, Y_train_combined,X_val_combined, Y_val_combined = split_datasets(real_df, synthetic_df)
+        #X_train, X_val, X_test, Y_train, Y_val, Y_test, X_train_synt, Y_train_synt,  X_synt_val, Y_synt_val, X_train_combined, Y_train_combined,X_val_combined, Y_val_combined = split_datasets(real_df, synthetic_df)
         real_results = CatBoost(X_train, X_val, X_test, Y_train, Y_val, Y_test)
 
         # Save real data results

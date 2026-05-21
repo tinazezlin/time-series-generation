@@ -681,3 +681,16 @@ synthetic_vs_original_analysis_by_slices:
   filepath: data/08_reporting/analysis_worst_tickers_slices/synthetic_vs_original_analysis_visibility_20.csv
   save_args:
     index: False
+
+# --- paper revisions: synthetic-data quality metrics -------------------------
+evaluation_metrics_w20:
+  type: pandas.CSVDataset
+  filepath: data/07_model_output/evaluation_metrics/evaluation_metrics_w20.csv
+  save_args:
+    index: True
+
+evaluation_metrics_w60:
+  type: pandas.CSVDataset
+  filepath: data/07_model_output/evaluation_metrics/evaluation_metrics_w60.csv
+  save_args:
+    index: True

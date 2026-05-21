@@ -18,6 +18,7 @@ from financial_time_series_generation.pipelines.random_generator.pipeline import
 
 
 from financial_time_series_generation.pipelines.dtw_analysis.pipeline import create_pipeline as dtw_pipeline
+from financial_time_series_generation.pipelines.evaluation_metrics.pipeline import create_pipeline as evaluation_metrics_pipeline
 
 
 def register_pipelines() -> dict[str, Pipeline]:
@@ -43,6 +44,7 @@ def register_pipelines() -> dict[str, Pipeline]:
         "dtw_analysis": dtw_pipeline(),
         "transformer_classification": transformer_pipeline(),
         "reconstruction_analysis": reconstruction_analysis_pipeline(),
-        "random_generator": random_generator_pipeline()
+        "random_generator": random_generator_pipeline(),
+        "evaluation_metrics": evaluation_metrics_pipeline(),
     }
 

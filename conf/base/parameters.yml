@@ -158,3 +158,17 @@ path_best_cp: "data/08_reporting/changepoint_plots_best"
 segment_worst_tickers:
   - ["2015-02-02", "2025-02-03"]
 
+# --- paper revisions: synthetic-data quality metrics -------------------------
+# Hyperparameters for nodes/evaluation_metrics.py
+# - max_per_ticker: cap on synthetic windows kept per ticker (null = use all).
+#     The default of 50 keeps NVG/HVG comparable in size to STS/cGAN (255*50
+#     ≈ 13k windows) and keeps the NN-based scores tractable.
+# - nn_epochs: training epochs for the discriminative + predictive GRUs.
+#     30 follows the TimeGAN paper protocol.
+evaluation_metrics:
+  max_per_ticker: 50
+  n_projections: 128
+  nn_epochs: 30
+  nn_hidden_dim: 24
+  seed: 0
+

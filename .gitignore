@@ -30,6 +30,11 @@ data/**
 !data/01_raw/tickers.xlsx
 !data/02_intermediate/stock_data.csv
 
+# keep paper-revision evaluation metric outputs (small CSVs)
+!data/07_model_output/
+!data/07_model_output/evaluation_metrics/
+!data/07_model_output/evaluation_metrics/*.csv
+
 # ignore
 data/02_intermediate/dtw_distances.csv
 data/02_intermediate/dtw_most_similar_pairs.csv

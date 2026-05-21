@@ -32,17 +32,51 @@ from scipy.stats import wasserstein_distance
 # Shape normalisation
 # ---------------------------------------------------------------------------
 
-def _flatten_window(arr: np.ndarray) -> np.ndarray:
-    """Reduce a per-ticker windows array to shape ``(N, T)``."""
-    a = np.asarray(arr)
-    if a.ndim == 2:
-        return a
-    if a.ndim == 3:
-        if a.shape[1] == 1:           # (N, 1, T)
-            return a[:, 0, :]
-        if a.shape[2] == 1:           # (N, T, 1)
-            return a[:, :, 0]
-    raise ValueError(f"Unsupported window array shape {a.shape}")
+def _flatten_window(arr, target_T: int | None = None) -> np.ndarray:
+    """Reduce a per-ticker windows container to shape ``(N, T)``.
+
+    The synthetic pickles stored in this project mix several conventions:
+    clean 3-D ``(N, 1, T)`` or ``(N, T, 1)`` arrays for some methods,
+    plain ``(N, T)`` for others, and — for a large fraction of real-data
+    tickers — nested Python lists with the occasional empty / short
+    window. This function copes with all of those and silently drops
+    windows that don't match ``target_T`` (or the majority length if
+    ``target_T`` is not supplied).
+    """
+    # Fast path: clean numeric ndarray.
+    if isinstance(arr, np.ndarray) and arr.dtype != object:
+        a = arr
+        if a.ndim == 2:
+            return a
+        if a.ndim == 3:
+            if a.shape[1] == 1:           # (N, 1, T)
+                return a[:, 0, :]
+            if a.shape[2] == 1:           # (N, T, 1)
+                return a[:, :, 0]
+
+    # Slow path: heterogeneous Python list / object-dtype ndarray.
+    rows: list[np.ndarray] = []
+    for entry in arr:
+        try:
+            r = np.asarray(entry, dtype=np.float64)
+        except (ValueError, TypeError):
+            continue
+        r = np.squeeze(r)
+        if r.ndim == 0 or r.size == 0:
+            continue
+        if r.ndim >= 2:
+            r = r.flatten()
+        rows.append(r.astype(np.float64))
+    if not rows:
+        return np.empty((0, 0), dtype=np.float64)
+
+    if target_T is None:
+        from collections import Counter
+        target_T = Counter(len(r) for r in rows).most_common(1)[0][0]
+    rows = [r for r in rows if r.shape[0] == target_T]
+    if not rows:
+        return np.empty((0, target_T), dtype=np.float64)
+    return np.stack(rows, axis=0)
 
 
 def stack_windows(
@@ -50,6 +84,7 @@ def stack_windows(
     tickers: Iterable[str] | None = None,
     max_per_ticker: int | None = None,
     seed: int = 0,
+    target_T: int | None = None,
 ) -> np.ndarray:
     """Concatenate every ticker's windows into one ``(M, T)`` matrix.
 
@@ -59,6 +94,9 @@ def stack_windows(
         max_per_ticker: optional cap on windows kept per ticker (random
             sample with the supplied seed).
         seed: random seed used when sub-sampling.
+        target_T: required window length; entries that don't match it
+            after flattening are dropped silently (so we can tolerate a
+            handful of malformed tickers without crashing the whole run).
     """
     rng = np.random.default_rng(seed)
     if tickers is None:
@@ -67,17 +105,25 @@ def stack_windows(
     for t in tickers:
         if t not in data:
             continue
-        w = _flatten_window(data[t])
-        if w.size == 0:
+        w = _flatten_window(data[t], target_T=target_T)
+        if w.size == 0 or w.shape[1] == 0:
+            continue
+        if target_T is not None and w.shape[1] != target_T:
             continue
         valid = ~np.any(np.isnan(w), axis=1)
         w = w[valid]
+        if w.size == 0:
+            continue
         if max_per_ticker is not None and len(w) > max_per_ticker:
             idx = rng.choice(len(w), size=max_per_ticker, replace=False)
             w = w[idx]
         blocks.append(w.astype(np.float64))
     if not blocks:
         raise ValueError("No usable windows after filtering.")
+    # Final guard: blocks must share their second dimension.
+    Ts = {b.shape[1] for b in blocks}
+    if len(Ts) > 1:
+        raise ValueError(f"Mixed window lengths across tickers: {Ts}")
     return np.concatenate(blocks, axis=0)
 
 
@@ -328,9 +374,11 @@ def compute_all_metrics(
         tickers = sorted(set(real_data.keys()) & set(synth_data.keys()))
 
     real = stack_windows(real_data, tickers=tickers,
-                         max_per_ticker=max_per_ticker, seed=seed)
+                         max_per_ticker=max_per_ticker, seed=seed,
+                         target_T=window_size)
     synth = stack_windows(synth_data, tickers=tickers,
-                          max_per_ticker=max_per_ticker, seed=seed)
+                          max_per_ticker=max_per_ticker, seed=seed,
+                          target_T=window_size)
 
     real_n = per_window_minmax(real)
     synth_n = per_window_minmax(synth)

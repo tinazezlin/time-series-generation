@@ -40,6 +40,10 @@ data/02_intermediate/dtw_most_similar_pairs.csv
 
 # ignore file based logs
 *.log
+*.log.[0-9]*
+
+# reviewer PDFs (kept local, not pushed)
+JDIQ-*.pdf
 
 ##########################
 # Common files

@@ -2,10 +2,6 @@ from kedro.pipeline import Pipeline, node
 from financial_time_series_generation.nodes.data_fetching import fetch_stock_data  
 from financial_time_series_generation.nodes.slicing_data import slice_data, dataframe_to_dict  
 from financial_time_series_generation.nodes.graph_creation import create_graphs, save_all_graphs_in_one_file, save_graphs_by_segment, create_multigraphs
-#export PYTHONPATH=$PYTHONPATH:/home/tinaz/my_projects/time-series-generation-kedro/financial-time-series-generation/ts2g2
-#export PYTHONPATH="/home/tinaz/my_projects/time-series-generation-kedro/financial-time-series-generation/TimeGAN:$PYTHONPATH"
-#export JAVA_HOME=/usr/lib/jvm/java-8-openjdk-amd64
-#export PATH=$JAVA_HOME/bin:$PATH
 
 
 from financial_time_series_generation.nodes.tSNE import generate_tsne_plot
@@ -27,17 +23,27 @@ from financial_time_series_generation.nodes.transformer_model import train_trans
 import subprocess
 import pickle
 import os
+import sys
+
+# Project root, derived from this file's location
+# (src/<pkg>/pipelines/pipeline.py -> up 3).
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
+
 
 def run_timegan():
-    """Runs the TimeGAN script in the TensorFlow 1.15 environment."""
-    print("Running TimeGAN in kedro_tf1_env")  # Add a print statement for debugging
-    python_path = "/home/tinaz/my_projects/time-series-generation-kedro/kedro_tf1_env/bin/python"
-    script_path = "/home/tinaz/my_projects/time-series-generation-kedro/financial-time-series-generation/src/financial_time_series_generation/run_timegan.py"
+    """DEPRECATED: runs the legacy TimeGAN script in a separate TF1 environment.
+
+    Superseded by the in-process `timegan` kedro pipeline (tsgm). The external
+    interpreter is not part of this project; set KEDRO_TF1_PYTHON to use it.
+    """
+    print("Running legacy TimeGAN subprocess")
+    python_path = os.environ.get("KEDRO_TF1_PYTHON", sys.executable)
+    script_path = f"{PROJECT_ROOT}/src/financial_time_series_generation/run_timegan.py"
     subprocess.run([python_path, script_path])
 
      # Now load the generated synthetic data
-    synthetic_data_path = "/home/tinaz/my_projects/time-series-generation-kedro/financial-time-series-generation/data/05_synthetic_data/timegan_synthetic_paral_20.pkl"
-    
+    synthetic_data_path = f"{PROJECT_ROOT}/data/05_synthetic_data/timegan_synthetic_paral_20.pkl"
+
     # Load the synthetic data pickle file
     if os.path.exists(synthetic_data_path):
         with open(synthetic_data_path, "rb") as f:
@@ -47,15 +53,19 @@ def run_timegan():
         raise FileNotFoundError(f"Synthetic data file not found at {synthetic_data_path}")
 
 def run_timegan_60():
-    """Runs the TimeGAN script in the TensorFlow 1.15 environment."""
-    print("Running TimeGAN in kedro_tf1_env")  # Add a print statement for debugging
-    python_path = "/home/tinaz/my_projects/time-series-generation-kedro/kedro_tf1_env/bin/python"
-    script_path = "/home/tinaz/my_projects/time-series-generation-kedro/financial-time-series-generation/src/financial_time_series_generation/run_timegan_60.py"
+    """DEPRECATED: runs the legacy TimeGAN script in a separate TF1 environment.
+
+    Superseded by the in-process `timegan` kedro pipeline (tsgm). The external
+    interpreter is not part of this project; set KEDRO_TF1_PYTHON to use it.
+    """
+    print("Running legacy TimeGAN subprocess (60)")
+    python_path = os.environ.get("KEDRO_TF1_PYTHON", sys.executable)
+    script_path = f"{PROJECT_ROOT}/src/financial_time_series_generation/run_timegan_60.py"
     subprocess.run([python_path, script_path])
 
      # Now load the generated synthetic data
-    synthetic_data_path = "/home/tinaz/my_projects/time-series-generation-kedro/financial-time-series-generation/data/05_synthetic_data/timegan_synthetic_paral_60.pkl"
-    
+    synthetic_data_path = f"{PROJECT_ROOT}/data/05_synthetic_data/timegan_synthetic_paral_60.pkl"
+
     # Load the synthetic data pickle file
     if os.path.exists(synthetic_data_path):
         with open(synthetic_data_path, "rb") as f:

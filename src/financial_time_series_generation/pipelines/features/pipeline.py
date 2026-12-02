@@ -131,13 +131,21 @@ def create_pipeline(**kwargs) -> Pipeline:
         name= "make_features_timegan_filtered_whole_160"
     )
         # 160
-    make_features_timegan_filtered_whole_scaled_160 = node( 
-        func = make_features,
-        inputs=["timegan_synthetic_data_20_filtered", "params:filter_tickers_160"],
-        outputs= "timegan_data_features_filtered_whole_scaled_160",
-        name= "make_features_timegan_filtered_whole_scaled_160"
-    )
-    
+    # NOTE: disabled. Depends on `timegan_synthetic_data_20_filtered`, which is
+    # only produced by the DEPRECATED legacy TF1 subprocess path in
+    # pipelines/pipeline.py (run_timegan(), requires an external TF1 env this
+    # project no longer has). Its sole downstream consumer
+    # (timegan_classification_scaled_node_160 in catboost_classification/pipeline.py)
+    # is already commented out there - this node feeds nothing active, so it's
+    # dead weight, not a real prerequisite. Left here (commented) rather than
+    # deleted in case someone wants to revive the scaled-TimeGAN comparison later.
+    # make_features_timegan_filtered_whole_scaled_160 = node(
+    #     func = make_features,
+    #     inputs=["timegan_synthetic_data_20_filtered", "params:filter_tickers_160"],
+    #     outputs= "timegan_data_features_filtered_whole_scaled_160",
+    #     name= "make_features_timegan_filtered_whole_scaled_160"
+    # )
+
     # 160 + downsampled_similarity
     make_features_timegan_similarity_filtered_160 = node( 
         func = make_features,
@@ -316,13 +324,22 @@ def create_pipeline(**kwargs) -> Pipeline:
     )
 
     # 160
-    make_features_ts2g2_horizontal_60_filtered_160 = node( 
+    make_features_ts2g2_horizontal_60_filtered_160 = node(
         func = make_features_60,
         inputs=["ts2g2_horizontal_synthetic_data_60", "params:filter_tickers_160"],
         outputs= "ts2g2_horizontal_data_features_filtered_160_60",
         name= "make_features_ts2g2_horizontal_60_filtered_160"
     )
-    
+
+    # NVMG (multigraph) at window=60 - whole, mirrors ts2g2_60/ts2g2_horizontal_60
+    # "whole" nodes used for the window=60 NVG/HVG/VRP comparison table.
+    make_features_ts2g2_multi_60 = node(
+        func = make_features_60,
+        inputs=["ts2g2_visibility_multigraphs_synthetic_data_60"],
+        outputs= "ts2g2_multigraphs_data_features_60",
+        name= "make_features_ts2g2_multigraphs_60"
+    )
+
     return Pipeline([make_features_orig,
                      make_features_orig_filtered,
                      make_features_orig_filtered_160,
@@ -339,8 +356,7 @@ def create_pipeline(**kwargs) -> Pipeline:
                      make_features_timegan_filtered,
                      make_features_timegan_similarity_filtered,
                      make_features_timegan_filtered_160,
-                     make_features_timegan_filtered_whole_160, 
-                     make_features_timegan_filtered_whole_scaled_160,
+                     make_features_timegan_filtered_whole_160,
                      make_features_timegan_similarity_filtered_160,
                      make_features_cgan,
                      make_features_cgan_filtered_160,
@@ -363,5 +379,6 @@ def create_pipeline(**kwargs) -> Pipeline:
                      make_features_ts2g2_60_filtered_160,
                      make_features_ts2g2_horizontal_60,
                      make_features_ts2g2_horizontal_60_filtered,
-                     make_features_ts2g2_horizontal_60_filtered_160
+                     make_features_ts2g2_horizontal_60_filtered_160,
+                     make_features_ts2g2_multi_60
     ])

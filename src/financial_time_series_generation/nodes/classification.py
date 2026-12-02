@@ -33,7 +33,17 @@ def prepare_data(data):
         for price_list in price_windows:
             # Case: NumPy array
             if isinstance(price_list, np.ndarray):
-                if price_list.ndim == 2:
+                if price_list.ndim == 1:
+                    # shape (window_size,) — a genuine flat 1D array (e.g.
+                    # DiffusionTS's per-window synthetic output). Previously
+                    # unhandled: only ndim==2 reached any numpy branch below,
+                    # so a real 1D array fell through to the final
+                    # "else: raise ValueError(Unsupported numpy shape ...)"
+                    # (the comment on the ndim==2 fallback below is misleading —
+                    # it's inside the ndim==2 branch and never fires for
+                    # actual 1D arrays).
+                    flat_window = price_list.tolist()
+                elif price_list.ndim == 2:
                     if price_list.shape[0] == 1:
                         # shape (1, window_size)
                         flat_window = price_list.flatten().tolist()
@@ -135,9 +145,14 @@ def make_features(data: dict, filter_tickers: int = None) -> pd.DataFrame:
         for window in stock_data:
             if len(window) < 20:
                 continue  # Skip incomplete windows
+            # Skip windows containing NaNs (e.g. pre-listing placeholder windows for
+            # tickers whose history starts after the global start date). Feeding these
+            # to the feature stats produces "All-NaN slice" warnings and NaN feature rows.
+            if np.isnan(np.asarray(window, dtype=float)).any():
+                continue
             # Create a DataFrame from each window (20 time steps per window)
             df = pd.DataFrame([window], columns=[f'Value_{i+1}' for i in range(len(window))])
-            
+
             # Feature engineering
             df['Target'] = (df['Value_20'] > df['Value_19']).astype(int)
             #df['Kurtosis'] = df.iloc[:, :19].apply(kurtosis, axis=1)
@@ -206,9 +221,12 @@ def make_features_60(data: dict, filter_tickers: int = None) -> pd.DataFrame:
         for window in stock_data:
             if len(window) < 60:
                 continue  # Skip incomplete windows
-            # Create a DataFrame from each window (20 time steps per window)
+            # Skip windows containing NaNs (pre-listing placeholder windows).
+            if np.isnan(np.asarray(window, dtype=float)).any():
+                continue
+            # Create a DataFrame from each window (60 time steps per window)
             df = pd.DataFrame([window], columns=[f'Value_{i+1}' for i in range(len(window))])
-            
+
             # Feature engineering
             df['Target'] = (df['Value_60'] > df['Value_59']).astype(int)
             df['Linear_trend'] = df.apply(linear_trend, axis=1)
@@ -246,39 +264,64 @@ from sklearn.model_selection import train_test_split
 from sklearn.utils import shuffle
 import pandas as pd
 
-def split_datasets(real_df, synthetic_df):
+def split_datasets(real_df, synthetic_df, seed: int = 0):
+    """
+    Args:
+        seed: base seed for all splits/resampling below. seed=0 (the default)
+            reproduces the exact original hardcoded behavior (random_state=0
+            for the train/test-val split, random_state=42 for the test/val
+            split and the synthetic resampling), so existing single-run
+            callers/results are unaffected. Pass seed=1..N-1 for the
+            multi-seed CatBoost CI runner (train_catboost_multiseed below).
+    """
     # Prepare features and target for real data
     X_real = real_df.drop(columns=['Value_20', 'Target'])
     Y_real = real_df['Target']
 
      # Split real data into train (80%) and test+val (20%)
     X_train, X_test_val, Y_train, Y_test_val = train_test_split(
-        X_real, Y_real, test_size=0.2, random_state=0
+        X_real, Y_real, test_size=0.2, random_state=seed
     )
 
     # Further split test+val into test (50%) and validation (50%)
     X_test, X_val, Y_test, Y_val = train_test_split(
-        X_test_val, Y_test_val, test_size=0.5, random_state=42, shuffle=True
+        X_test_val, Y_test_val, test_size=0.5, random_state=seed + 42, shuffle=True
     )
 
     # Prepare synthetic data
     X_synt = synthetic_df.drop(columns=['Value_20', 'Target'])
     Y_synt = synthetic_df['Target']
 
-    np.random.seed(42)
+    np.random.seed(seed + 42)
 
-    # Shuffle synthetic data indices
-    synthetic_indices = np.random.permutation(len(X_synt))
-
-    # Split synthetic data into disjoint training and validation sets
+    # Match the synthetic train/val sizes to the real splits so the
+    # synthetic-only and mixed comparisons are size-consistent.
     synt_train_size = len(X_train)
     synt_val_size = len(X_val)
+    n_synt = len(X_synt)
 
-    X_synt_train = X_synt.iloc[synthetic_indices[:synt_train_size]]
-    Y_synt_train = Y_synt.iloc[synthetic_indices[:synt_train_size]]
+    if n_synt >= synt_train_size + synt_val_size:
+        # Enough synthetic samples: disjoint train/val slices (original behavior).
+        synthetic_indices = np.random.permutation(n_synt)
+        train_sel = synthetic_indices[:synt_train_size]
+        val_sel = synthetic_indices[synt_train_size:synt_train_size + synt_val_size]
+    else:
+        # Synthetic set smaller than the requested splits (e.g. the multigraph
+        # method yields one reconstruction per ticker, far fewer than the number
+        # of real windows). Sample with replacement so synthetic train/val keep
+        # the same sizes as the real splits instead of producing an empty slice.
+        print(
+            f"[catboost] synthetic samples ({n_synt}) < train+val "
+            f"({synt_train_size + synt_val_size}); sampling synthetic with replacement."
+        )
+        train_sel = np.random.choice(n_synt, size=synt_train_size, replace=True)
+        val_sel = np.random.choice(n_synt, size=synt_val_size, replace=True)
 
-    X_synt_val = X_synt.iloc[synthetic_indices[synt_train_size:synt_train_size + synt_val_size]]
-    Y_synt_val = Y_synt.iloc[synthetic_indices[synt_train_size:synt_train_size + synt_val_size]]
+    X_synt_train = X_synt.iloc[train_sel]
+    Y_synt_train = Y_synt.iloc[train_sel]
+
+    X_synt_val = X_synt.iloc[val_sel]
+    Y_synt_val = Y_synt.iloc[val_sel]
 
     # Create mixed training dataset (half real, half synthetic)
     real_train_sample = np.random.choice(len(X_train), size=len(X_train) // 2, replace=False)
@@ -316,13 +359,16 @@ def split_datasets(real_df, synthetic_df):
 
 # ======================== CLASSIFICATIONS ====================================================================
 
-def CatBoost(X_train, X_val, X_test, Y_train, Y_val, Y_test):
+def CatBoost(X_train, X_val, X_test, Y_train, Y_val, Y_test, seed: int = 42):
     """
     Trains a CatBoost model and computes ROC-AUC scores.
 
     Parameters:
         X_train, X_val, X_test (pd.DataFrame): Features for training, validation, and test sets.
         Y_train, Y_val, Y_test (pd.Series): Target values for training, validation, and test sets.
+        seed (int): CatBoost random_seed. Defaults to 42 (matches the paper's disclosed
+            "random state = 42"), so existing single-run callers are unaffected.
+            train_catboost_multiseed passes a different seed per run.
 
     Returns:
         tuple: ROC-AUC scores for training, validation, and test sets.
@@ -341,13 +387,17 @@ def CatBoost(X_train, X_val, X_test, Y_train, Y_val, Y_test):
         depth = 5,
         early_stopping_rounds=100,
         #iterations=3000,
-        iterations=6000,
+        #iterations=6000,
+        iterations=1000,  # matches the "iterations = 1000" disclosed in the paper (Sec. 5.2);
+                           # early_stopping_rounds=100 + use_best_model=True below still apply,
+                           # so training can stop before 1000 rounds if the val AUC plateaus.
         #l2_leaf_reg=3,
         l2_leaf_reg=5,
         #learning_rate=0.05,
         learning_rate=0.04,
         loss_function='Logloss',
         custom_metric=['AUC'],
+        random_seed=seed,
         verbose=100
     )
 
@@ -414,7 +464,7 @@ def train_catboost(real_df, synthetic_df, results_path, real_results_saved=False
         # Save real data results
         with open(results_path, 'wb') as f:
             pickle.dump(real_results, f)
-    
+
     # Train on synthetic and mixed data
     synthetic_results = CatBoost(X_train_synt, X_synt_val, X_test, Y_train_synt, Y_synt_val, Y_test)
     mixed_results = CatBoost(X_train_combined, X_val_combined, X_test, Y_train_combined, Y_val_combined, Y_test)
@@ -425,4 +475,67 @@ def train_catboost(real_df, synthetic_df, results_path, real_results_saved=False
         "synthetic": synthetic_results,
         "mixed": mixed_results
     }
+
+
+def train_catboost_multiseed(real_df, synthetic_df, results_path, n_seeds: int = 5):
+    """
+    Multi-seed counterpart to train_catboost(): repeats the full split+fit
+    procedure `n_seeds` times (seed=0..n_seeds-1, each seed re-splits AND
+    re-fits, matching analysis_metrics_comprehensive.py's methodology) and
+    reports mean/std/95% CI on train/val/test ROC-AUC for real, synthetic,
+    and mixed datasets.
+
+    Does NOT touch `results_path` used by the single-run train_catboost() /
+    the original Kedro catboost_classification pipeline -- pass a distinct
+    path (e.g. results_path="data/07_model_output_multiseed/<method>.pkl")
+    so existing single-run results backing the current paper tables are
+    left untouched.
+
+    Returns:
+        dict: {
+          "real": {"runs": [(train,val,test), ...], "test_auc_mean": .., "test_auc_std": .., "test_auc_ci95": (lo, hi)},
+          "synthetic": {...}, "mixed": {...}
+        }
+    """
+    os.makedirs(os.path.dirname(results_path), exist_ok=True)
+
+    per_split_runs = {"real": [], "synthetic": [], "mixed": []}
+
+    for seed in range(n_seeds):
+        (X_train, X_val, X_test, Y_train, Y_val, Y_test,
+         X_train_synt, Y_train_synt, X_synt_val, Y_synt_val,
+         X_train_combined, Y_train_combined, X_val_combined, Y_val_combined) = split_datasets(
+            real_df, synthetic_df, seed=seed
+        )
+
+        cb_seed = seed + 42  # keep seed=0 -> CatBoost seed 42, matching the single-run default
+        print(f"\n[multiseed] seed {seed} (CatBoost random_seed={cb_seed})")
+
+        real_res = CatBoost(X_train, X_val, X_test, Y_train, Y_val, Y_test, seed=cb_seed)
+        synth_res = CatBoost(X_train_synt, X_synt_val, X_test, Y_train_synt, Y_synt_val, Y_test, seed=cb_seed)
+        mixed_res = CatBoost(X_train_combined, X_val_combined, X_test, Y_train_combined, Y_val_combined, Y_test, seed=cb_seed)
+
+        per_split_runs["real"].append(real_res)
+        per_split_runs["synthetic"].append(synth_res)
+        per_split_runs["mixed"].append(mixed_res)
+
+    summary = {}
+    for split, runs in per_split_runs.items():
+        test_aucs = np.array([r[2] for r in runs])  # (train, val, test) -> test
+        mean, std = float(test_aucs.mean()), float(test_aucs.std(ddof=1)) if len(test_aucs) > 1 else 0.0
+        ci = 1.96 * std / np.sqrt(len(test_aucs))
+        summary[split] = {
+            "runs": runs,
+            "test_auc_mean": round(mean, 5),
+            "test_auc_std": round(std, 5),
+            "test_auc_ci95": (round(mean - ci, 5), round(mean + ci, 5)),
+        }
+        print(f"[multiseed] {split:10s} test AUC = {mean:.5f} +/- {std:.5f} "
+              f"(95% CI [{mean-ci:.5f}, {mean+ci:.5f}], n={len(test_aucs)})")
+
+    with open(results_path, 'wb') as f:
+        pickle.dump(summary, f)
+    print(f"\n[multiseed] Saved to {results_path}")
+
+    return summary
 

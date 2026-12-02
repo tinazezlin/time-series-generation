@@ -64,7 +64,10 @@ def random_generator_cols(sliced_data: pd.DataFrame) -> dict:
     """
     
 
-    log_file_path = f"/home/tinaz/my_projects/time-series-generation-kedro/financial-time-series-generation/data/05_synthetic_data/runtime/random_runtime_log.json"
+    # Project-relative path (kedro runs from the project root). Ensure the
+    # runtime/ directory exists so log_runtime() can write to it.
+    log_file_path = "data/05_synthetic_data/runtime/random_runtime_log.json"
+    os.makedirs(os.path.dirname(log_file_path), exist_ok=True)
 
     # Drop unnecessary columns
     #sliced_data = sliced_data.drop(columns=['Date', 'Date_Sequence'], errors='ignore')

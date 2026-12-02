@@ -1,6 +1,6 @@
 import unittest
 
-from to_graph.strategies import TimeseriesEdgeVisibilityConstraintsHorizontal
+from ts2g2.to_graph.strategies import TimeseriesEdgeVisibilityConstraintsHorizontal
 
 
 class TestTimeseriesEdgeVisibilityConstraintsHorizontal(unittest.TestCase):

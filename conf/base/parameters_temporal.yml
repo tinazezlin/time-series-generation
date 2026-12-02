@@ -1,0 +1,61 @@
+# Temporal-structure evaluation (3rd revision round) -- see
+# src/financial_time_series_generation/temporal_eval/ and docs/TEMPORAL_EVAL_RUN_GUIDE.md
+temporal_eval:
+  evaluation:
+    methods: [nvg, hvg, vrp, return_shuffle, block_bootstrap]   # optional (torch, slow): sts, cgan
+    tasks: [direction, momentum, acceleration, vol_expansion, vol_clustering]
+    seeds: [0, 1, 2, 3, 4]
+    classifiers: [catboost, logreg]
+    train_frac: 0.7            # chronological: earliest 70% of each series
+    val_frac: 0.1              # next 10%; the latest 20% is the real test set
+    max_train_rows: 60000      # cap per training set to bound CatBoost time (null = no cap)
+    thread_count: -1           # CatBoost threads (-1 = all cores)
+    n_jobs: 6                  # parallel workers for NVG/HVG generation
+    catboost:                  # same hyper-parameters as Tables 2-7
+      depth: 5
+      iterations: 1000
+      early_stopping_rounds: 100
+      l2_leaf_reg: 5
+      learning_rate: 0.04
+    generator_kwargs:
+      block_bootstrap: {block_length: 5}
+      sts: {num_variational_steps: 150}
+      cgan: {epochs: 700}
+    cache_synthetic: true
+    fidelity_seeds: [0]
+    fidelity_max_windows: 3000
+    fidelity_graph_max_windows: 1000
+    output_dir: data/07_model_output/temporal_eval
+    synthetic_dir: data/05_synthetic_data/temporal_eval
+
+  report_dir: data/08_reporting/temporal_eval
+
+  financials:                  # original dataset, re-evaluated on the new tasks
+    enabled: true
+    window_sizes: [20, 60]
+    ticker_file: null          # e.g. data/05_synthetic_data/tickers_160.txt to restrict
+    max_series: null
+
+  sectors:                     # daily equities, non-financial sectors (Yahoo Finance)
+    enabled: true
+    tickers_xlsx: data/01_raw/tickers.xlsx
+    max_per_sector: 100
+    period: 10y
+    window_sizes: [20, 60]
+    cache_path: data/02_intermediate/sector_prices.csv
+    refresh: false             # true = re-download even if the cache exists
+    sector_categories: null    # null = defaults in temporal_eval/sector_data.py
+
+  futures:                     # intraday commodity futures (CONFIDENTIAL partner data)
+    enabled: true
+    raw_dir: data/01_raw/futures
+    bar_frequencies: [1min, 5min]
+    window_sizes: [20, 60]
+    session_gap_minutes: 30
+    max_zero_return_frac: 0.5
+    aliases:                   # anonymised names used in the paper
+      FUT_304037433: Futures-A
+      FUT_633994080: Futures-B
+      FUT_595117068: Futures-C
+      FUT_561191933: Futures-D
+      FUT_635427289: Futures-E

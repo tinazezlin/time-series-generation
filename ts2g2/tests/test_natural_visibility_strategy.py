@@ -1,6 +1,6 @@
 import unittest
 
-from to_graph.strategies import TimeseriesEdgeVisibilityConstraintsNatural
+from ts2g2.to_graph.strategies import TimeseriesEdgeVisibilityConstraintsNatural
 
 
 class TestTimeseriesEdgeVisibilityConstraintsNatural(unittest.TestCase):

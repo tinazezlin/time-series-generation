@@ -50,20 +50,16 @@ stock_data:
 
 
 sliced_data_20:
-  type: pandas.CSVDataset
-  filepath: data/03_sliced_data/sliced_data_20.csv
-  save_args:
-    index: False  # Prevent saving the index column
+  type: pickle.PickleDataset
+  filepath: data/03_sliced_data/sliced_data_20.pkl
 
 sliced_data_dict_20:
   type: pickle.PickleDataset
   filepath: data/03_sliced_data/sliced_data_dict_20.pkl
 
 sliced_data_60:
-  type: pandas.CSVDataset
-  filepath: data/03_sliced_data/sliced_data_60.csv
-  save_args:
-    index: False  # Prevent saving the index column
+  type: pickle.PickleDataset
+  filepath: data/03_sliced_data/sliced_data_60.pkl
 
 sliced_data_dict_60:
   type: pickle.PickleDataset
@@ -111,7 +107,7 @@ ordinal_partition_graphs_dict_60:
 
 quantile_graphs_dict_20:
   type: pickle.PickleDataset
-  filepath: data/04_graphs/quantile_graphs_dict_60.pkl
+  filepath: data/04_graphs/quantile_graphs_dict_20.pkl
 
 visibility_multigraphs_dict_20:
   type: pickle.PickleDataset
@@ -128,6 +124,14 @@ ticker_map:
 ticker_map_160:
     type: pickle.PickleDataset
     filepath: data/04_graphs/multigraphs/ticker_map_160.pkl
+
+visibility_multigraphs_dict_60:
+  type: pickle.PickleDataset
+  filepath: data/04_graphs/multigraphs/visibility_multigraphs_dict_60.pkl
+
+ticker_map_60:
+    type: pickle.PickleDataset
+    filepath: data/04_graphs/multigraphs/ticker_map_60.pkl
 
 
 ts2g2_synthetic_data_20:
@@ -182,6 +186,10 @@ ts2g2_visibility_multigraphs_synthetic_data_20_160:
   type: pickle.PickleDataset
   filepath: data/05_synthetic_data/from_multigraphs/ts2g2_visibility_multigraphs_synthetic_data_20_160.pkl
 
+ts2g2_visibility_multigraphs_synthetic_data_60:
+  type: pickle.PickleDataset
+  filepath: data/05_synthetic_data/from_multigraphs/ts2g2_visibility_multigraphs_synthetic_data_60.pkl
+
 dtw_distances:
   type: pandas.CSVDataset
   filepath: data/02_intermediate/dtw_distances.csv
@@ -210,6 +218,10 @@ timegan_synthetic_data_60:
   type: pickle.PickleDataset
   filepath: data/05_synthetic_data/timegan_synthetic_paral_60.pkl
 
+timegan_synthetic_data_60_160:
+  type: pickle.PickleDataset
+  filepath: data/05_synthetic_data/timegan_synthetic_60_filtered_160.pkl
+
 cgan_synthetic_data_20:
   type: pickle.PickleDataset
   filepath: data/05_synthetic_data/cgan_synthetic_paral_20.pkl
@@ -229,7 +241,11 @@ cgan_synthetic_data_20_final:
 
 cgan_synthetic_data_60:
   type: pickle.PickleDataset
-  filepath: data/05_synthetic_data/cgan_synthetic_paral_60.pkl 
+  filepath: data/05_synthetic_data/cgan_synthetic_paral_60.pkl
+
+cgan_synthetic_data_60_final:
+  type: pickle.PickleDataset
+  filepath: data/05_synthetic_data/cgan_synthetic_paral_60_final.pkl
 
 sts_synthetic_data_20:
   type: pickle.PickleDataset
@@ -238,6 +254,14 @@ sts_synthetic_data_20:
 sts_synthetic_data_20_160:
   type: pickle.PickleDataset
   filepath: data/05_synthetic_data/sts_synthetic_paral_20_160.pkl
+
+sts_synthetic_data_60:
+  type: pickle.PickleDataset
+  filepath: data/05_synthetic_data/sts_synthetic_paral_60.pkl
+
+sts_synthetic_data_60_160:
+  type: pickle.PickleDataset
+  filepath: data/05_synthetic_data/sts_synthetic_paral_60_160.pkl
 
 min_max_values:
   type: pickle.PickleDataset
@@ -255,6 +279,18 @@ downsampled_similarity_timegan_synthetic_data:
   type: pickle.PickleDataset
   filepath: data/05_synthetic_data/timegan_synthetic_downsampled_similarity_20.pkl
 
+timegan_synthetic_original_scale_60:
+  type: pickle.PickleDataset
+  filepath: data/05_synthetic_data/timegan_synthetic_paral_original_scale_60.pkl
+
+downsampled_timegan_synthetic_data_60:
+  type: pickle.PickleDataset
+  filepath: data/05_synthetic_data/timegan_synthetic_downsampled_60.pkl
+
+downsampled_similarity_timegan_synthetic_data_60:
+  type: pickle.PickleDataset
+  filepath: data/05_synthetic_data/timegan_synthetic_downsampled_similarity_60.pkl
+
 diffusionTS_synthetic_data_20_160:
   type: pickle.PickleDataset
   filepath: data/05_synthetic_data/diffusionTS_synthetic_20_160.pkl
@@ -270,6 +306,10 @@ diffusionTS_synthetic_data_downsampled_similarity_20_160:
 diffusionTS_orig_data_20_160:
   type: pickle.PickleDataset
   filepath: data/03_sliced_data/diffusionTS_orig_20_160.pkl
+
+diffusionTS_synthetic_data_60_160:
+  type: pickle.PickleDataset
+  filepath: data/05_synthetic_data/diffusionTS_synthetic_60_160.pkl
 
 # Random generation
 random_generated_dict_20:
@@ -450,7 +490,11 @@ ts2g2_horizontal_data_features_filtered_160_60:
   type: pandas.CSVDataset
   filepath: data/04_feature/ts2g2_horizontal_data_features_filtered_160_60.csv
 
-  
+ts2g2_multigraphs_data_features_60:
+  type: pandas.CSVDataset
+  filepath: data/04_feature/ts2g2_multigraphs_data_features_60.csv
+
+
 
 # ====================== CLASSIFICATION RESULTS ==========================================
 
@@ -499,6 +543,10 @@ ts2g2_multi_catboost_results_160:
 timegan_catboost_results_160:
   type: pickle.PickleDataset
   filepath: data/07_model_output/timegan_catboost_results_160.pkl
+
+timegan_catboost_results_downsampled_160:
+  type: pickle.PickleDataset
+  filepath: data/07_model_output/timegan_catboost_results_downsampled_160.pkl
 
 timegan_similarity_ds_catboost_results_160:
   type: pickle.PickleDataset
@@ -579,6 +627,10 @@ ts2g2_horizontal_catboost_results_60:
 ts2g2_horizontal_catboost_results_60_whole:
   type: pickle.PickleDataset
   filepath: data/07_model_output/ts2g2_horizontal_catboost_results_60_whole.pkl
+
+ts2g2_multi_catboost_results_60_whole:
+  type: pickle.PickleDataset
+  filepath: data/07_model_output/ts2g2_multi_catboost_results_60_whole.pkl
 
 ts2g2_catboost_results_160_60:
   type: pickle.PickleDataset
@@ -681,3 +733,21 @@ synthetic_vs_original_analysis_by_slices:
   filepath: data/08_reporting/analysis_worst_tickers_slices/synthetic_vs_original_analysis_visibility_20.csv
   save_args:
     index: False
+# ---------------------------------------------------------------------------
+# Temporal-structure evaluation (3rd revision round)
+# ---------------------------------------------------------------------------
+temporal_eval_financials_results:
+  type: pandas.CSVDataset
+  filepath: data/07_model_output/temporal_eval/financials_results.csv
+
+temporal_eval_sectors_results:
+  type: pandas.CSVDataset
+  filepath: data/07_model_output/temporal_eval/sectors_results.csv
+
+temporal_eval_futures_results:
+  type: pandas.CSVDataset
+  filepath: data/07_model_output/temporal_eval/futures_results.csv
+
+temporal_eval_summary:
+  type: pandas.CSVDataset
+  filepath: data/08_reporting/temporal_eval/summary_all.csv

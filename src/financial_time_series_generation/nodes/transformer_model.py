@@ -1,6 +1,4 @@
 import numpy as np
-import keras
-from keras import layers
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import MinMaxScaler
 from financial_time_series_generation.nodes.STS import load_tickers
@@ -142,6 +140,7 @@ def prepare_datasets_from_dicts(real_data, synthetic_data, filter_tickers):
 
 
 def transformer_encoder(inputs, head_size, num_heads, ff_dim, dropout=0):
+    from keras import layers
     # Attention and Normalization
     x = layers.MultiHeadAttention(
         key_dim=head_size, num_heads=num_heads, dropout=dropout
@@ -168,6 +167,8 @@ def build_model(
     dropout=0,
     mlp_dropout=0,
 ):
+    import keras
+    from keras import layers
     inputs = keras.Input(shape=input_shape)
     x = inputs
     for _ in range(num_transformer_blocks):
@@ -225,11 +226,12 @@ def train_and_evaluate_model(X_train, y_train, X_val, y_val, X_test, y_test):
     Returns:
         float: Test accuracy after training and evaluation.
     """
+    import keras
     # (19,1)
     input_shape = X_train.shape[1:]
 
     # Compile the model
-    model = build_model(input_shape=input_shape, head_size=64, num_heads=2, 
+    model = build_model(input_shape=input_shape, head_size=64, num_heads=2,
                         ff_dim=64, num_transformer_blocks=2, mlp_units=[64], mlp_dropout=0.3, dropout=0.2)
     
     model.compile(

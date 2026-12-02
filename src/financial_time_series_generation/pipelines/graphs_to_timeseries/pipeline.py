@@ -98,6 +98,15 @@ def create_pipeline(**kwargs) -> Pipeline:
         name="multigraph_to_timeseries_20_160"
     )
 
+    # NOTE: no multigraph_to_timeseries_60_node here. NVMG-60 is produced
+    # directly by graph_creation/pipeline.py's create_visibility_multigraphs_60
+    # node (create_and_convert_multigraphs_streaming), which fuses graph
+    # creation + sequence conversion per segment to stay memory-bounded (see
+    # that pipeline for the full rationale - plain create_multigraphs +
+    # multigraphs_to_timeseries segfaulted from unbounded memory accumulation
+    # at window=60). Do not re-add a node here producing
+    # ts2g2_visibility_multigraphs_synthetic_data_60 - visibility_multigraphs_dict_60
+    # is intentionally never populated for window=60.
 
     # ========================= PLOT =========================================
 

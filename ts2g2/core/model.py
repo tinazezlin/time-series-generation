@@ -1,16 +1,17 @@
 from deprecated import deprecated
-from from_graph.strategy_to_time_sequence import StrategyNextValueInNode
-from to_graph.strategy_linking_graph import LinkNodesWithinGraph
-from from_graph.strategy_to_time_sequence import StrategySelectNextNode
+from ts2g2.from_graph.strategy_to_time_sequence import StrategyNextValueInNode
+from ts2g2.to_graph.strategy_linking_graph import LinkNodesWithinGraph
+from ts2g2.from_graph.strategy_to_time_sequence import StrategySelectNextNode
 
 import matplotlib.pyplot as plt
 import networkx as nx
 import hashlib
 import numpy as np
 
-from to_graph.strategy_linking_multi_graphs import LinkGraphs
-import to_graph.strategy_to_graph
-from to_graph.strategy_to_graph import BuildStrategyForTimeseriesToGraph
+from ts2g2.to_graph.strategy_linking_multi_graphs import LinkGraphs
+import ts2g2.to_graph as to_graph
+import ts2g2.to_graph.strategy_to_graph
+from ts2g2.to_graph.strategy_to_graph import BuildStrategyForTimeseriesToGraph
 import copy
 import math
 

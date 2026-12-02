@@ -1,7 +1,7 @@
 
 import numpy as np
 import hashlib
-from core.model import TimeseriesView
+from ts2g2.core.model import TimeseriesView
 from scipy import stats
 
 
@@ -119,7 +119,7 @@ from gensim.models.doc2vec import Doc2Vec, TaggedDocument
 
 
 
-from embeddings.ts2vec.ts2vec import TS2Vec
+from ts2g2.embeddings.ts2vec.ts2vec import TS2Vec
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 import torch

@@ -68,7 +68,8 @@ def load_tickers(file_path):
 
 # =================== TimeGAN Training ===================
 
-project_path = "/home/tinaz/my_projects/time-series-generation-kedro/financial-time-series-generation"
+# Project root, derived from this file's location (src/<pkg>/nodes/<file> -> up 3).
+project_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 
 
 def train_timegan_for_column(column, data, seq_len, save_dir):
@@ -194,12 +195,12 @@ def generate_synthetic_timegan_cols(sliced_data: pd.DataFrame, window_size: int)
 # =================== Load & Run ===================
 
 def load_sliced_data(window_size):
-    """Load sliced_data_{window_size} from the saved pickle file."""
-    file_path = f"{project_path}/sliced_data_{window_size}.pkl"
+    """Load sliced_data_{window_size} from Kedro's data directory."""
+    file_path = f"{project_path}/data/03_sliced_data/sliced_data_{window_size}.pkl"
     if os.path.exists(file_path):
         return pd.read_pickle(file_path)
     else:
-        raise FileNotFoundError(f"{file_path} not found! Ensure sliced_data_{window_size} is properly saved.")
+        raise FileNotFoundError(f"{file_path} not found! Ensure sliced_data_{window_size} is properly saved via data_preprocessing_only pipeline.")
 
 
 if __name__ == "__main__":

@@ -81,8 +81,10 @@ def graphs_to_timeseries(graphs_dict: dict, strategy: str = 'natural') -> dict:
         ticker_end_time = time.time()
         ticker_times[ticker] = round(ticker_end_time - ticker_start_time, 4)
     
-    # Merge with existing per-ticker graph creation times
-    log_dir = "/home/tinaz/my_projects/time-series-generation-kedro/financial-time-series-generation/data/05_synthetic_data/runtime"
+    # Merge with existing per-ticker graph creation times.
+    # Project-relative path (Kedro runs from the project root); created if absent.
+    log_dir = os.path.join("data", "05_synthetic_data", "runtime")
+    os.makedirs(log_dir, exist_ok=True)
     per_ticker_log_path = os.path.join(log_dir, f"per_ticker_total_times_{strategy}.json")
 
     if os.path.exists(per_ticker_log_path):
@@ -103,7 +105,7 @@ def graphs_to_timeseries(graphs_dict: dict, strategy: str = 'natural') -> dict:
     end_time = time.time()  # End the timer
     elapsed_time = end_time - start_time  # Compute elapsed time in seconds
 
-    log_file_path = f"/home/tinaz/my_projects/time-series-generation-kedro/financial-time-series-generation/data/05_synthetic_data/runtime/ts2g2_horizontal_runtime_log.json"
+    log_file_path = os.path.join(log_dir, "ts2g2_horizontal_runtime_log.json")
     
     # Create a dictionary to store execution times
     runtime_data = {}
@@ -262,14 +264,23 @@ def plot_original_vs_synthetic(sliced_data: pd.DataFrame, synthetic_data: dict, 
         output_dir (str): Directory to save plots.
     """
     # Prepare the original time series (from sliced_data)
-    # Convert string representations of lists into actual lists
-    sliced_data["Date_Sequence"] = sliced_data["Date_Sequence"].apply(ast.literal_eval)
+    # Convert string representations of lists into actual lists. Guard with
+    # isinstance(x, str): Date_Sequence can already be actual list objects
+    # (not string-serialized) depending on how sliced_data was produced/cached,
+    # in which case ast.literal_eval would crash with "malformed node or string"
+    # since it expects a string to parse, not an already-parsed list.
+    sliced_data["Date_Sequence"] = sliced_data["Date_Sequence"].apply(
+        lambda x: ast.literal_eval(x) if isinstance(x, str) else x
+    )
     # Now flatten and convert to datetime
     date_sequences = np.concatenate(sliced_data["Date_Sequence"].tolist())
     dates = pd.to_datetime(date_sequences)
 
-    # Convert string representation of list to actual list
-    orig_data = sliced_data[ticker].apply(ast.literal_eval)
+    # Convert string representation of list to actual list.
+    # Use safe_eval (not ast.literal_eval) because the series can contain bare
+    # `nan` tokens, which ast.literal_eval cannot parse.
+    from financial_time_series_generation.nodes.TimeGAN_tsgm import safe_eval
+    orig_data = sliced_data[ticker].apply(lambda x: safe_eval(x) if isinstance(x, str) else x)
     seq_len = len(orig_data[0])
     orig_data = np.concatenate(orig_data.tolist())
 
@@ -301,6 +312,23 @@ def plot_original_vs_synthetic(sliced_data: pd.DataFrame, synthetic_data: dict, 
         filtered_synthetic_data = gaussian_filter1d(synthetic_series, sigma=3)
     else:
         filtered_synthetic_data = synthetic_series
+
+    # Align series lengths before plotting. The synthetic series can be shorter than
+    # the original when a window was dropped during graph creation/reconstruction
+    # (e.g. a segment containing NaNs is skipped), which leaves dates/orig_data and
+    # synthetic_series with mismatched lengths. Truncate everything to the common
+    # leading length so the overlay plot is valid.
+    n = min(len(dates), len(orig_data), len(synthetic_series))
+    if len(synthetic_series) != len(orig_data):
+        print(f"[WARN] Length mismatch for ticker {ticker}: original={len(orig_data)}, "
+              f"synthetic={len(synthetic_series)}. Truncating both to {n} for plotting.")
+    dates = dates[:n]
+    orig_data = orig_data[:n]
+    synthetic_series = synthetic_series[:n]
+    if filtered_data is not None:
+        filtered_data = filtered_data[:n]
+    if filtered_synthetic_data is not None:
+        filtered_synthetic_data = filtered_synthetic_data[:n]
 
     # Plot the original and synthetic time series
     plt.figure(figsize=(15, 6))

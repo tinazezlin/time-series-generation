@@ -426,11 +426,14 @@ class TimeseriesToQuantileGraph:
     
     def get_quantile_values(self, timeseries, bins, indices):
         timeseries = timeseries.read()
+        # Positional access that works whether read() yields a pandas Series
+        # (original tutorials) or a plain list/array (kedro create_graphs path).
+        timeseries = np.asarray(timeseries)
         values = [[] for i in range(len(bins)-1)]
-        
+
         for i in range(len(indices)):
-            values[indices[i]].append(timeseries.iloc[i])
-        
+            values[indices[i]].append(timeseries[i])
+
         self.values.append(values)
         return
 
@@ -442,7 +445,10 @@ class TimeseriesToQuantileGraph:
         G = nx.DiGraph()
 
         for i in range(self.Q):
-            G.add_node(i, label=f'Q{i + 1}')
+            # `order` = quantile-bin index; reconstruction (StrategyNextValueInNodeQuantile)
+            # reads node[1]["order"]. It is otherwise only set by the multi-graph linking
+            # step, which the kedro create_graphs path does not call.
+            G.add_node(i, label=f'Q{i + 1}', order=i)
 
         for t in range(len(quantile_indices) - phi):
             q1, q2 = quantile_indices[t], quantile_indices[t + phi]

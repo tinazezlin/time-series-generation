@@ -47,9 +47,22 @@ test = [
 ]
 all = ["datachart[dev,test]"]
 
-[tool.setuptools.packages.find]
-where = ["."]
-include = ["datachart*"]
+# The source files (core/, from_graph/, to_graph/, ...) live at the repo root,
+# so we map the top-level package `ts2g2` to "." and list its subpackages
+# explicitly. This makes `import ts2g2.core...` work after `pip install -e .`
+# without any PYTHONPATH manipulation.
+[tool.setuptools]
+package-dir = {"ts2g2" = "."}
+packages = [
+    "ts2g2",
+    "ts2g2.core",
+    "ts2g2.from_graph",
+    "ts2g2.to_graph",
+    "ts2g2.embeddings",
+    "ts2g2.embeddings.ts2vec",
+    "ts2g2.tsg_io",
+    "ts2g2.utils",
+]
 
 
 [tool.setuptools.dynamic]

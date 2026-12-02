@@ -194,7 +194,14 @@ class StrategyNextValueInNodeQuantile(StrategyNextValueInNode):
     
     def append(self, sequence, node, bins, values):
         quantile = node[1]["order"]
-        next_value = random.choice(values[quantile])
+        bucket = values[quantile]
+        if bucket:
+            next_value = random.choice(bucket)
+        else:
+            # Empty quantile bin (e.g. ties/repeated values left no members in this
+            # bucket). Fall back to a uniform draw within the bin's edges, matching
+            # StrategyNextValueInNodeQuantileRandom, instead of crashing on random.choice([]).
+            next_value = np.random.uniform(bins[quantile], bins[quantile + 1])
         sequence.append(next_value)
         return sequence
 

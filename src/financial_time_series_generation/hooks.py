@@ -8,17 +8,22 @@ class SparkHooks:
     def after_context_created(self, context) -> None:
         """Initialises a SparkSession using the config
         defined in project's conf folder.
+
+        NOTE: Spark initialization disabled due to Java security manager restrictions.
+        Enable if needed by uncommenting the code below.
         """
 
+        # Spark initialization disabled - uncomment if needed
         # Load the spark configuration in spark.yaml using the config loader
-        parameters = context.config_loader["spark"]
-        spark_conf = SparkConf().setAll(parameters.items())
-
-        # Initialise the spark session
-        spark_session_conf = (
-            SparkSession.builder.appName(context.project_path.name)
-            .enableHiveSupport()
-            .config(conf=spark_conf)
-        )
-        _spark_session = spark_session_conf.getOrCreate()
-        _spark_session.sparkContext.setLogLevel("WARN")
+        # parameters = context.config_loader["spark"]
+        # spark_conf = SparkConf().setAll(parameters.items())
+        #
+        # # Initialise the spark session
+        # spark_session_conf = (
+        #     SparkSession.builder.appName(context.project_path.name)
+        #     .enableHiveSupport()
+        #     .config(conf=spark_conf)
+        # )
+        # _spark_session = spark_session_conf.getOrCreate()
+        # _spark_session.sparkContext.setLogLevel("WARN")
+        pass

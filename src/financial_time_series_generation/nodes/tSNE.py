@@ -1,5 +1,4 @@
 import numpy as np
-import tsgm
 import matplotlib.pyplot as plt
 import pandas as pd
 from financial_time_series_generation.nodes.TimeGAN_tsgm import safe_eval
@@ -147,8 +146,11 @@ def generate_tsne_plot_diffusionTS(
     Visualize multiple time series (real vs synthetic) in one t-SNE/PCA plot, matching the style of generate_tsne_plot.
 
     Args:
-        ori_dict: dict of original time series, shape (N, T, D) per key
-        gen_dict: dict of synthetic time series, shape (N, T, D) per key
+        ori_dict: dict of original time series per key. Each value is either
+            shape (N, T) -- the actual shape produced by this project's
+            DiffusionTS pipeline (single-feature, per-ticker windows) -- or
+            shape (N, T, D) for a multi-feature series. Both are handled.
+        gen_dict: dict of synthetic time series per key, same shape convention.
         analysis: 'tsne' or 'pca'
         compare: max number of samples per series
         save_path: path to save the generated plot
@@ -158,10 +160,13 @@ def generate_tsne_plot_diffusionTS(
 
 
     for key in ori_dict:
-        ori_data = ori_dict[key]
+        ori_data = np.asarray(ori_dict[key])
         gen_data = gen_dict.get(key)
 
         if ori_data is None or gen_data is None:
+            continue
+        gen_data = np.asarray(gen_data)
+        if ori_data.size == 0 or gen_data.size == 0:
             continue
 
         compare=100
@@ -170,8 +175,9 @@ def generate_tsne_plot_diffusionTS(
         idx = np.random.permutation(sample_size)
 
         for j in idx:
-            ori_sample = np.mean(ori_data[j], axis=1)  # (T,)
-            gen_sample = np.mean(gen_data[j], axis=1)  # (T,)
+            # (T,) if single-feature (N, T); mean over feature axis if (N, T, D)
+            ori_sample = ori_data[j] if ori_data.ndim == 2 else np.mean(ori_data[j], axis=1)
+            gen_sample = gen_data[j] if gen_data.ndim == 2 else np.mean(gen_data[j], axis=1)
 
             data.append(ori_sample)
             labels.append('hist')
@@ -183,9 +189,17 @@ def generate_tsne_plot_diffusionTS(
 
     # Apply dimensionality reduction
 
-
-    reducer = TSNE(n_components=2, perplexity=10, n_iter=300, verbose=1)
-
+    # sklearn renamed TSNE's iteration-count kwarg from n_iter -> max_iter in
+    # 1.5 and dropped n_iter entirely in 1.7, so a hardcoded kwarg name isn't
+    # portable across installs. Try the current name, then the old name, then
+    # fall back to sklearn's own default iteration count.
+    try:
+        reducer = TSNE(n_components=2, perplexity=10, max_iter=300, verbose=1)
+    except TypeError:
+        try:
+            reducer = TSNE(n_components=2, perplexity=10, n_iter=300, verbose=1)
+        except TypeError:
+            reducer = TSNE(n_components=2, perplexity=10, verbose=1)
 
     reduced = reducer.fit_transform(data)
 

@@ -10,16 +10,23 @@ from scipy.spatial.distance import euclidean
 import ast
 
 
-project_path = "/home/tinaz/my_projects/time-series-generation-kedro/financial-time-series-generation"
+# Project root, derived from this file's location (src/<pkg>/nodes/<file> -> up 3).
+project_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 
 
 def load_sliced_data(window_size):
-    """Load sliced_data_{window_size} from the saved pickle file."""
-    file_path = f"{project_path}/sliced_data_{window_size}.pkl"
-    if os.path.exists(file_path):
-        return pd.read_pickle(file_path)
-    else:
-        raise FileNotFoundError(f"{file_path} not found! Ensure sliced_data_{window_size} is properly saved.")
+    """Load sliced_data_{window_size} from Kedro's data directory.
+
+    Reads the pickle file produced by data_preprocessing
+    (data/03_sliced_data/sliced_data_{ws}.pkl).
+    """
+    pkl_path = f"{project_path}/data/03_sliced_data/sliced_data_{window_size}.pkl"
+    if os.path.exists(pkl_path):
+        return pd.read_pickle(pkl_path)
+    raise FileNotFoundError(
+        f"Could not find sliced_data_{window_size} at {pkl_path}. "
+        f"Run the data_preprocessing pipeline first."
+    )
 
 def safe_eval(val):
     """Safely evaluates string representations of lists and handles NaNs properly."""

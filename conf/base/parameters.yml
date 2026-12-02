@@ -100,6 +100,29 @@ min_max_path: "data/06_models/timegan_min_max.pkl"
 
 downsample_int: 130
 
+# Epochs for the in-process TimeGAN (timegan pipeline). 1000 per the experimental
+# setup; override for a smoke test, e.g. `kedro run --pipeline timegan --params timegan_epochs=5`.
+timegan_epochs: 1000
+
+# Concurrent tickers trained at once (TimeGAN_torch / cGAN_torch, threading
+# backend). Set to 2 per the benchmark_timegan_num_jobs.py result showing
+# some GPU idle headroom (peak 94%% / avg 57.6%% util) that a second
+# concurrent ticker could fill. Override per-run without editing this file:
+#   kedro run --pipeline timegan --params num_jobs=1
+# If you re-benchmark at production scale (more epochs, more tickers) and
+# get a different optimal value, update this default.
+num_jobs: 2
+
+# DiffusionTS (torch reimplementation matching the paper's disclosed setup:
+# window=20, 160 tickers, cosine schedule, 500 diffusion steps, hidden=64,
+# EMA, ReduceLROnPlateau, batch=64). 2500 per the disclosed setup; override
+# for a smoke test: kedro run --pipeline diffusionts --params diffusionts_epochs=5
+diffusionts_epochs: 2500
+# window=60 variant is for the reviewer's runtime-scaling request only (not
+# part of the paper's disclosed DiffusionTS setup) -- reduced epochs by
+# default since it's for timing, not final quality/classification numbers.
+diffusionts_epochs_60: 300
+
 
 # Saving tickers of synthetic data generated
 cgan_experiments: "data/05_synthetic_data/cgan_experiment_20"

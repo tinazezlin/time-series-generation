@@ -1,10 +1,10 @@
 import unittest
 from unittest.mock import Mock
 
-from core import model
-from core.model import TimeseriesArrayStream
-from to_graph.strategies import TimeseriesGraph
-from to_graph.strategies import TimeseriesToGraphStrategy
+from ts2g2.core import model
+from ts2g2.core.model import TimeseriesArrayStream
+from ts2g2.to_graph.strategies import TimeseriesGraph
+from ts2g2.to_graph.strategies import TimeseriesToGraphStrategy
 
 class TestToGraphMethod(unittest.TestCase):
 

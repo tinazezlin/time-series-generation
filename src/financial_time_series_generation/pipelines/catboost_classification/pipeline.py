@@ -210,11 +210,23 @@ def create_pipeline(**kwargs) -> Pipeline:
     
     ts2g2_horizontal_classification_60_whole = node(
                 func=train_catboost,
-                inputs=["orig_data_features_60", "ts2g2_horizontal_data_features_60" ,"params:results_path_whole_60", "params:save_real_results"], 
+                inputs=["orig_data_features_60", "ts2g2_horizontal_data_features_60" ,"params:results_path_whole_60", "params:save_real_results"],
                 outputs="ts2g2_horizontal_catboost_results_60_whole",
                 name="ts2g2_horizontal_classification_60_whole_node",
             )
-    
+
+    # NVMG at window=60. Note: unlike the NVG/HVG "_whole" nodes above (which run on
+    # the full, unfiltered ticker universe), the multigraph features here are already
+    # restricted to the 160-ticker selection upstream (create_multigraphs_fun hardcodes
+    # that filter), so this is not a like-for-like "whole universe" comparison - it
+    # mirrors how NVMG is reported everywhere else in the paper (160-ticker subset).
+    ts2g2_multi_classification_60_whole = node(
+                func=train_catboost,
+                inputs=["orig_data_features_60", "ts2g2_multigraphs_data_features_60" , "params:results_path_whole_60", "params:no_save_real_results"],
+                outputs="ts2g2_multi_catboost_results_60_whole",
+                name="ts2g2_multi_classification_60_whole_node",
+            )
+
     # Filtered
     ts2g2_classification_60 = node(
                 func=train_catboost,
@@ -274,6 +286,7 @@ def create_pipeline(**kwargs) -> Pipeline:
                      random_classification_60_whole,
                      ts2g2_classification_60_whole,
                      ts2g2_horizontal_classification_60_whole,
+                     ts2g2_multi_classification_60_whole,
                      random_classification_20_whole,
                      ts2g2_classification_20_whole,
                      ts2g2_horizontal_classification_20_whole

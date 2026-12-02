@@ -1,7 +1,7 @@
 import unittest
 import math
 
-from to_graph.strategies import TimeseriesEdgeVisibilityConstraintsVisibilityAngle
+from ts2g2.to_graph.strategies import TimeseriesEdgeVisibilityConstraintsVisibilityAngle
 
 class TestTimeseriesEdgeVisibilityConstraintsVisibilityAngle(unittest.TestCase):
 

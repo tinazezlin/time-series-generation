@@ -1,6 +1,6 @@
 import pandas as pd
 import xml.etree.ElementTree as ET
-import core.model as sg
+import ts2g2.core.model as sg
 from sktime.datasets import load_from_tsfile_to_dataframe
 
 class CsvRead:

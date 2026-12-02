@@ -1,21 +1,18 @@
 import numpy as np
-import tsgm
-import tensorflow as tf
-from tensorflow import keras
 import pandas as pd
-from financial_time_series_generation.nodes.TimeGAN_tsgm import safe_eval
 import os
 import pickle
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 import time
 import json
-import tensorflow_probability as tfp
 import multiprocessing
 from joblib import Parallel, delayed
 from datetime import datetime
 
 
-project_path = "/home/tinaz/my_projects/time-series-generation-kedro/financial-time-series-generation"
+# Project root, derived from this file's location (src/<pkg>/nodes/STS.py -> up 3).
+# Avoids hardcoded absolute paths that only existed on the original author's machine.
+project_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 
 
 class Dataset:
@@ -45,6 +42,8 @@ def log_runtime(log_file_path, column, elapsed_time):
 
 
 def train_sts(window, num_variational_steps, steps_forw, num_samples):
+    import tsgm
+    import tensorflow_probability as tfp
     ds_train = Dataset(X=window.reshape(1, -1))
     observed_time_series = ds_train.X.reshape(-1, 1).astype("float32")
 
@@ -73,14 +72,25 @@ def generate_synthetic_sts_from_sliced(sliced_df: pd.DataFrame, column: str, sav
 
     print(f"Training STS for column: {column}")
 
+    from financial_time_series_generation.nodes.TimeGAN_tsgm import safe_eval
+
     assert column in sliced_df.columns, f"Column '{column}' not found in DataFrame"
 
     start_time = time.time()
 
     windows = [np.array(safe_eval(row[column]), dtype=np.float32) for _, row in sliced_df.iterrows()]
     
-    # Parallel processing
-    num_cores = min(multiprocessing.cpu_count(), len(windows))  # Use available cores
+    # Parallel processing. Reserve 1 core by default (matching the convention
+    # already used by TimeGAN_torch/cGAN_torch's num_jobs=cpu_count()-1) so STS
+    # doesn't fully starve other jobs or make the SSH session unresponsive.
+    # Override with STS_NUM_JOBS=<n> if cpu_count()-1 is still too aggressive
+    # (each worker is a full process running TFP variational inference --
+    # heavier per-worker than the TimeGAN/cGAN threads, so on a lower-core-count
+    # or memory-constrained box you may want fewer than cpu_count()-1):
+    #   STS_NUM_JOBS=4 kedro run --pipeline sts
+    env_override = os.environ.get("STS_NUM_JOBS")
+    default_cores = max(1, multiprocessing.cpu_count() - 1)
+    num_cores = min(int(env_override) if env_override else default_cores, len(windows))
     synthetic_forecasts = Parallel(n_jobs=num_cores)(delayed(train_sts)(window, num_variational_steps, steps_forw, num_samples) for window in windows)
 
     elapsed_time = time.time() - start_time  
@@ -116,7 +126,7 @@ def generate_synthetic_sts_cols(sliced_data: pd.DataFrame, window_size: int) -> 
     save_dir = f"{project_path}/data/05_synthetic_data/{experiment_name}"
     os.makedirs(save_dir, exist_ok=True)
 
-    log_file_path = f"/home/tinaz/my_projects/time-series-generation-kedro/financial-time-series-generation/data/05_synthetic_data/sts_runtime_log.json"
+    log_file_path = f"{project_path}/data/05_synthetic_data/sts_runtime_log.json"
 
     # Drop unnecessary columns
     #sliced_data = sliced_data.drop(columns=['Date', 'Date_Sequence'], errors='ignore')
@@ -145,12 +155,12 @@ def generate_synthetic_sts_cols(sliced_data: pd.DataFrame, window_size: int) -> 
     return synthetic_results
 
 def load_sliced_data(window_size):
-    """Load sliced_data_{window_size} from the saved pickle file."""
-    file_path = f"{project_path}/sliced_data_{window_size}.pkl"
+    """Load sliced_data_{window_size} from Kedro's data directory."""
+    file_path = f"{project_path}/data/03_sliced_data/sliced_data_{window_size}.pkl"
     if os.path.exists(file_path):
         return pd.read_pickle(file_path)
     else:
-        raise FileNotFoundError(f"{file_path} not found! Ensure sliced_data_{window_size} is properly saved.")
+        raise FileNotFoundError(f"{file_path} not found! Ensure sliced_data_{window_size} is properly saved via data_preprocessing_only pipeline.")
     
 def load_tickers(file_path):
     """Loads tickers from a saved file (either txt or json)."""
@@ -170,7 +180,7 @@ def run_sts(window_size, filter_tickers: int = None):
     """Run STS training for all columns, logging execution time per column and total runtime."""
     print(f"Running STS for window size {window_size}")
 
-    log_file_path = f"/home/tinaz/my_projects/time-series-generation-kedro/financial-time-series-generation/data/05_synthetic_data/sts_runtime_log.json"
+    log_file_path = f"{project_path}/data/05_synthetic_data/sts_runtime_log.json"
 
 
     sliced_data = load_sliced_data(window_size)
@@ -197,7 +207,7 @@ def run_sts(window_size, filter_tickers: int = None):
     print(f"Total STS execution for window size {window_size} took {total_elapsed_time:.2f} seconds.")
 
     # Now load the generated synthetic data
-    synthetic_data_path = f"/home/tinaz/my_projects/time-series-generation-kedro/financial-time-series-generation/data/05_synthetic_data/sts_synthetic_paral_{window_size}.pkl"
+    synthetic_data_path = f"{project_path}/data/05_synthetic_data/sts_synthetic_paral_{window_size}.pkl"
     
     if os.path.exists(synthetic_data_path):
         with open(synthetic_data_path, "rb") as f:

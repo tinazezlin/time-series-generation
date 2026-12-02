@@ -1,176 +1,109 @@
-##########################
-# KEDRO PROJECT
+##############################################################################
+# Whitelist .gitignore: everything at the repository root is ignored unless it
+# is explicitly re-included below. Add new top-level files/folders here on
+# purpose; never commit data, outputs, archives, environments or logs.
+##############################################################################
 
-# ignore all local configuration
-conf/local/**
-!conf/local/.gitkeep
+/*
 
-# ignore potentially sensitive credentials files
+# --- Project files -----------------------------------------------------------
+!/.gitignore
+!/README.md
+!/pyproject.toml
+!/requirements.txt
+
+# --- Source code and vendored libraries --------------------------------------
+!/src/
+# ts2g2: graph library used by the graph-based generators
+# TimeGAN: reference implementation imported by nodes/TimeGAN.py
+!/ts2g2/
+!/TimeGAN/
+!/tests/
+!/scripts/
+!/docs/
+!/notebooks/
+/notebooks/*
+!/notebooks/.gitkeep
+
+# --- Analysis scripts that produce numbers reported in the paper -------------
+!/analysis_metrics_comprehensive.py
+!/catboost_multiseed_ci_runner.py
+!/revision_rigor_analysis.py
+!/runtime_scaling_reduced.py
+!/collect_runtime_data.sh
+!/select_ticker_subset.py
+!/replace_ticker_selections.py
+!/ticker_overlap_analysis.py
+!/rerun_catboost_iter1000.py
+!/rerun_cgan_downstream.sh
+
+# --- Kedro configuration -----------------------------------------------------
+!/conf/
+/conf/local/**
+!/conf/local/.gitkeep
 conf/**/*credentials*
-TODO
-test.ipynb
-test0.ipynb
-test2.ipynb
-Feature_engeneering.ipynb
-best_model.keras
-cleaned_BAC.csv
-catboost_info
 
-# ignore everything in the following folders
-data/**
+# --- Data: only the small inputs needed to rebuild everything ----------------
+!/data/
+/data/**
+!/data/**/
+!/data/**/.gitkeep
+!/data/01_raw/tickers.xlsx
+!/data/02_intermediate/stock_data.csv
+# Confidential partner data (intraday futures): never commit raw or synthetic
+/data/01_raw/futures/
+/data/05_synthetic_data/temporal_eval/
 
-# except their sub-folders
-!data/01_raw/
-!data/02_intermediate/
+##############################################################################
+# Generated / local files, ignored everywhere (also inside whitelisted dirs)
+##############################################################################
 
-# also keep all .gitkeep files
-!.gitkeep
-
-# also keep the example dataset
-!data/01_raw/tickers.xlsx
-!data/02_intermediate/stock_data.csv
-
-# ignore
-data/02_intermediate/dtw_distances.csv
-data/02_intermediate/dtw_most_similar_pairs.csv
-
-
-# ignore kedro-viz metadata
-.viz
-
-# ignore file based logs
-*.log
-
-##########################
-# Common files
-
-# IntelliJ
-.idea/
-*.iml
-out/
-.idea_modules/
-
-### macOS
-*.DS_Store
-.AppleDouble
-.LSOverride
-.Trashes
-
-# Vim
-*~
-.*.swo
-.*.swp
-
-# emacs
-*~
-\#*\#
-/.emacs.desktop
-/.emacs.desktop.lock
-*.elc
-
-# JIRA plugin
-atlassian-ide-plugin.xml
-
-# C extensions
-*.so
-
-### Python template
-# Byte-compiled / optimized / DLL files
+# Python
 __pycache__/
 *.py[cod]
-*$py.class
-
-# Distribution / packaging
-.Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
 *.egg-info/
-.installed.cfg
-*.egg
-MANIFEST
-
-# PyInstaller
-#  Usually these files are written by a python script from a template
-#  before PyInstaller builds the exe, so as to inject date/other infos into it.
-*.manifest
-*.spec
-
-# Installer logs
-pip-log.txt
-pip-delete-this-directory.txt
-
-# Unit test / coverage reports
-htmlcov/
-.tox/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ipynb_checkpoints/
 .coverage
-.coverage.*
-.cache
-nosetests.xml
-coverage.xml
-*.cover
-.hypothesis/
-
-# Translations
-*.mo
-*.pot
-
-# Django stuff:
-*.log
-.static_storage/
-.media/
-local_settings.py
-
-# Flask stuff:
-instance/
-.webassets-cache
-
-# Scrapy stuff:
-.scrapy
-
-# Sphinx documentation
-docs/_build/
-
-# PyBuilder
-target/
-
-# Jupyter Notebook
-.ipynb_checkpoints
-
-# pyenv
-.python-version
-
-# celery beat schedule file
-celerybeat-schedule
-
-# SageMath parsed files
-*.sage.py
+htmlcov/
 
 # Environments
-.env
-.venv
+.venv/
+venv/
+env/
 new_env/
 kedro_tf1_env/
-env/
-venv/
-ENV/
-env.bak/
-venv.bak/
+.env
 
-# mkdocs documentation
-/site
+# Kedro / ML run artifacts
+.viz/
+catboost_info/
+mlruns/
+*.log
+info.log
 
-# mypy
-.mypy_cache/
+# Large artifacts that must never be committed
+*.pkl
+*.pickle
+*.npy
+*.npz
+*.h5
+*.keras
+*.pt
+*.pth
+*.tar.gz
+*.zip
 
-# mlflow local runs
-mlruns/*
+# Editors / OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+*~
+.*.swp
+.*.swo
+docs/_build/
